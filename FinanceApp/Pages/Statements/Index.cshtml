@@ -6,6 +6,14 @@
 <div>
     <h2>Statements</h2>
     <p>Enter your statements here, this includes any monthly rent or income</p>
+    @if (TempData["ImportMessage"] is string importMessage)
+    {
+        <div class="alert alert-success">@importMessage</div>
+    }
+    <p>
+        <a asp-page="/Statements/Import" asp-route-accountId="@Model.AccountId" class="btn btn-outline-secondary btn-sm">Import from bank CSV</a>
+        <span class="text-muted small ms-2">Load many past transactions at once from a file your bank exports.</span>
+    </p>
     <form method="get" class="row g-2 align-items-center mb-3">
         <div class="col-auto"><label for="accountPicker" class="col-form-label fw-semibold">Account</label></div>
         <div class="col-auto">

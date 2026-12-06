@@ -1,0 +1,278 @@
+@page
+@model ImportModel
+@using FinanceApp.Services
+@{
+    ViewData["Title"] = "Import statements";
+    var validCount = Model.Transactions.Count(t => t.IsValid);
+    var errorCount = Model.Transactions.Count - validCount;
+    var dupCount = Model.AlreadyImported.Count;
+    // Used to show the money-in/money-out direction in the preview with the right number format.
+    string Money(decimal? v) => v?.ToString("C") ?? "";
+}
+
+<div>
+    <h1 class="mb-2">Import statements</h1>
+    <p class="text-muted mb-4" style="max-width: 46rem">
+        Save time by loading transactions straight from your bank instead of typing them one by one.
+        In your online banking, look for <em>Download</em> or <em>Export transactions</em> and choose
+        <strong>CSV</strong> (sometimes called “comma separated” or “Excel/CSV”). Then upload the file here.
+    </p>
+
+    @if (!Model.ShowPreview)
+    {
+        @* ------------------------------------------------------------ step 1: upload *@
+        <div class="card mb-4" style="max-width: 40rem">
+            <div class="card-header fw-semibold">Step 1 of 2 · Choose your file</div>
+            <div class="card-body">
+                @* enctype="multipart/form-data" is what lets a form send a file; without it only the file name is posted. *@
+                <form method="post" enctype="multipart/form-data" asp-page-handler="Upload">
+                    <div class="mb-3">
+                        <label asp-for="AccountId" class="form-label">Import into account</label>
+                        <select asp-for="AccountId" class="form-select">
+                            @foreach (var a in Model.AccountChoices)
+                            {
+                                <option value="@a.Id" selected="@(a.Id == Model.AccountId)">@a.Name (@a.AccountType)</option>
+                            }
+                        </select>
+                        <div class="form-text">The account the bank file belongs to, for example your checking account.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Upload" class="form-label">Bank CSV file</label>
+                        <input asp-for="Upload" type="file" accept=".csv,.txt,text/csv" class="form-control" />
+                        <div class="form-text">Up to 2 MB. Both European (1.234,56 with ; separators) and US (1,234.56) files work.</div>
+                        <span asp-validation-for="Upload" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Upload and preview</button>
+                    <a asp-page="/Statements/Index" asp-route-accountId="@Model.AccountId" class="btn btn-link">Cancel</a>
+                </form>
+            </div>
+        </div>
+
+        <div class="alert alert-info" style="max-width: 40rem">
+            <strong>What happens next?</strong> You'll see every row before anything is saved. We guess which
+            column holds the date, description and amount; you can correct any guess. Nothing is stored until you
+            press <em>Import</em>.
+        </div>
+    }
+    else
+    {
+        @* ------------------------------------------------------------ step 2: map + preview *@
+        <form method="post" class="wide-form" id="importForm">
+            @* The whole CSV travels back with every post in this hidden field (see the page model). *@
+            <input type="hidden" asp-for="CsvText" />
+            <input type="hidden" asp-for="FileName" />
+
+            <div class="card mb-4">
+                <div class="card-header fw-semibold">Step 2 of 2 · Check how we read <span class="fw-normal">@Model.FileName</span></div>
+                <div class="card-body">
+                    @foreach (var w in Model.Warnings)
+                    {
+                        <div class="alert alert-warning py-2">@w</div>
+                    }
+                    <p class="text-muted small">
+                        These settings were detected automatically. If the preview below looks wrong (dates in the
+                        wrong month, amounts 100× too big, the wrong text as the name), change a setting here. The
+                        preview updates when you do.
+                    </p>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="AccountId" class="form-label">Account</label>
+                            <select asp-for="AccountId" class="form-select auto-preview">
+                                @foreach (var a in Model.AccountChoices)
+                                {
+                                    <option value="@a.Id" selected="@(a.Id == Model.AccountId)">@a.Name (@a.AccountType)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Delimiter" class="form-label">Columns separated by</label>
+                            <select asp-for="Delimiter" class="form-select auto-preview">
+                                <option value="semicolon">Semicolon ( ; )</option>
+                                <option value="comma">Comma ( , )</option>
+                                <option value="tab">Tab</option>
+                                <option value="pipe">Pipe ( | )</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check mb-2">
+                                <input asp-for="HasHeader" class="form-check-input auto-preview" />
+                                <label asp-for="HasHeader" class="form-check-label">First row holds column names</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="DateColumn" class="form-label">Date column</label>
+                            <select asp-for="DateColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="NameColumn" class="form-label">Name column</label>
+                            <select asp-for="NameColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                            <div class="form-text">Who you paid or who paid you. Becomes the statement name.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DescriptionColumn" class="form-label">Description column <span class="text-muted fw-normal">(optional)</span></label>
+                            <select asp-for="DescriptionColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label asp-for="DateFormat" class="form-label">Date format</label>
+                            <select asp-for="DateFormat" class="form-select auto-preview">
+                                @foreach (var f in CsvImport.DateFormats)
+                                {
+                                    <option value="@f">@f (@(new DateTime(2026, 3, 31).ToString(f, System.Globalization.CultureInfo.InvariantCulture)))</option>
+                                }
+                            </select>
+                            <div class="form-text">dd = day, MM = month. The example is 31 March 2026.</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DecimalStyle" class="form-label">Amounts written as</label>
+                            <select asp-for="DecimalStyle" class="form-select auto-preview">
+                                <option value="@DecimalStyle.Comma">1.234,56 (comma decimals)</option>
+                                <option value="@DecimalStyle.Dot">1,234.56 (dot decimals)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="SignMode" class="form-label">Money in or out is shown by</label>
+                            <select asp-for="SignMode" class="form-select auto-preview" id="signMode">
+                                <option value="@SignMode.SignedAmount">A minus sign on the amount</option>
+                                <option value="@SignMode.DebitCredit">Separate debit and credit columns</option>
+                                <option value="@SignMode.AmountWithDirection">A column such as “Af/Bij” or “Debit/Credit”</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4 sign-amount">
+                            <label asp-for="AmountColumn" class="form-label">Amount column</label>
+                            <select asp-for="AmountColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                        </div>
+                        <div class="col-md-4 sign-direction">
+                            <label asp-for="DirectionColumn" class="form-label">In/out column</label>
+                            <select asp-for="DirectionColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                            <div class="form-text">Values like Af, Debit, D or DR count as money out.</div>
+                        </div>
+                        <div class="col-md-4 sign-debitcredit">
+                            <label asp-for="DebitColumn" class="form-label">Money out (debit) column</label>
+                            <select asp-for="DebitColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                        </div>
+                        <div class="col-md-4 sign-debitcredit">
+                            <label asp-for="CreditColumn" class="form-label">Money in (credit) column</label>
+                            <select asp-for="CreditColumn" class="form-select auto-preview" asp-items="Model.ColumnOptions"></select>
+                        </div>
+                    </div>
+
+                    <noscript>
+                        <button type="submit" asp-page-handler="Preview" class="btn btn-outline-secondary mt-3">Update preview</button>
+                    </noscript>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-baseline gap-3 mb-2">
+                <h2 class="h5 mb-0">Preview</h2>
+                <span class="text-muted small">
+                    @validCount ready
+                    @if (dupCount > 0) { <text>· @dupCount already imported (unticked)</text> }
+                    @if (errorCount > 0) { <text>· @errorCount can't be read (skipped)</text> }
+                </span>
+            </div>
+            <p class="text-muted small" style="max-width: 46rem">
+                Untick anything you don't want, and pick a type for each row. Money coming in starts as
+                <em>Income</em>, money going out as <em>Other</em>. Imported rows are saved as one-time statements
+                on their own date. Past transactions are treated as already part of your account balance, so
+                they don't change your forecast; update the balance on the Accounts page if it is out of date.
+            </p>
+
+            <div class="table-responsive mb-3" style="max-height: 32rem; overflow-y: auto">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="sticky-top">
+                        <tr>
+                            <th><input type="checkbox" class="form-check-input" id="toggleAll" title="Tick or untick all" checked /></th>
+                            <th>Row</th><th>Date</th><th>Name</th><th>Description</th><th class="text-end">Amount</th><th>Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Transactions.Count; i++)
+                        {
+                            var t = Model.Transactions[i];
+                            var dup = Model.AlreadyImported.Contains(i);
+                            <tr class="@(t.IsValid ? (dup ? "text-muted" : "") : "table-warning")">
+                                <td>
+                                    @* Every row posts something, even unreadable ones: list binding stops at the first missing index. *@
+                                    @if (t.IsValid)
+                                    {
+                                        <input asp-for="Rows[i].Include" class="form-check-input row-include" />
+                                    }
+                                    else
+                                    {
+                                        <input type="hidden" name="Rows[@i].Include" value="false" />
+                                    }
+                                </td>
+                                <td class="text-muted small">@t.Row</td>
+                                @if (t.IsValid)
+                                {
+                                    <td class="text-nowrap">@t.Date!.Value.ToString("d MMM yyyy")</td>
+                                    <td>@t.Name @if (dup) { <span class="badge text-bg-light border ms-1">already imported</span> }</td>
+                                    <td class="small text-muted">@t.Description</td>
+                                    <td class="text-end text-nowrap @(t.Amount < 0 ? "" : "text-success")">@Money(t.Amount)</td>
+                                    <td>
+                                        <select asp-for="Rows[i].Type" class="form-select form-select-sm" asp-items="Model.TypeOptions"></select>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td colspan="5" class="small">@t.Error</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex gap-2 align-items-center">
+                <button type="submit" asp-page-handler="Save" class="btn btn-primary" disabled="@(validCount == 0)">
+                    Import <span id="selectedCount">@Model.Rows.Count(r => r.Include)</span> statements
+                </button>
+                <a asp-page="/Statements/Import" asp-route-accountId="@Model.AccountId" class="btn btn-outline-secondary">Choose another file</a>
+                <a asp-page="/Statements/Index" asp-route-accountId="@Model.AccountId" class="btn btn-link">Cancel</a>
+            </div>
+        </form>
+
+        <script>
+            // Changing any setting re-posts the form to the Preview handler, so the table below always
+            // matches the settings above. formAction points the same form at a different handler.
+            const form = document.getElementById("importForm");
+            document.querySelectorAll(".auto-preview").forEach(el => el.addEventListener("change", () => {
+                form.action = "?handler=Preview";
+                form.submit();
+            }));
+
+            // Show only the column pickers that matter for the chosen way of marking money in/out.
+            const signMode = document.getElementById("signMode");
+            function showSignColumns() {
+                const mode = signMode.value;
+                document.querySelectorAll(".sign-amount").forEach(e => e.hidden = mode === "DebitCredit");
+                document.querySelectorAll(".sign-direction").forEach(e => e.hidden = mode !== "AmountWithDirection");
+                document.querySelectorAll(".sign-debitcredit").forEach(e => e.hidden = mode !== "DebitCredit");
+            }
+            signMode.addEventListener("change", showSignColumns);
+            showSignColumns();
+
+            // Live count on the Import button, and a tick-all box in the table header.
+            const boxes = [...document.querySelectorAll(".row-include")];
+            const count = document.getElementById("selectedCount");
+            const toggleAll = document.getElementById("toggleAll");
+            const saveButton = count.closest("button");
+            function updateCount() {
+                const n = boxes.filter(b => b.checked).length;
+                count.textContent = n;
+                saveButton.disabled = n === 0;
+                toggleAll.checked = n > 0 && n === boxes.length;
+            }
+            updateCount();
+            boxes.forEach(b => b.addEventListener("change", updateCount));
+            toggleAll.addEventListener("change", e => {
+                boxes.forEach(b => b.checked = e.target.checked);
+                updateCount();
+            });
+        </script>
+    }
+</div>
