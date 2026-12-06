@@ -8,9 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Pages.Statements;
 
-public enum StatementKind { Income, Rent, Bill, Subscription, Other }
-public enum StatementFrequency { Weekly, BiWeekly, Monthly, Quarterly, Yearly }
-
 public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
@@ -87,6 +84,23 @@ public class IndexModel : PageModel
             AccountId = AccountId
         });
         await _db.SaveChangesAsync();
+
+        return RedirectToPage(new { customerId = CustomerId, accountId = AccountId });
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id)
+    {
+        if (!await LoadAsync())
+        {
+            return RedirectToPage("/Customers/Index");
+        }
+
+        var statement = Statements.FirstOrDefault(s => s.Id == id);
+        if (statement != null)
+        {
+            _db.Statements.Remove(statement);
+            await _db.SaveChangesAsync();
+        }
 
         return RedirectToPage(new { customerId = CustomerId, accountId = AccountId });
     }

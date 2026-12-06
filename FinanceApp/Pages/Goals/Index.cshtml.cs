@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using FinanceApp.Data;
 using FinanceApp.Models;
+using FinanceApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -31,17 +32,9 @@ public class IndexModel : PageModel
     [BindProperty]
     public string Account { get; set; }
 
-    // move the following three methods to a service (used in accounts as well)
-    public decimal TotalFor(string type) => Accounts.Where(a => a.AccountType== type).Sum(a => a.Balance);
-    
-    public decimal TotalNetworth() => (Accounts.Where(a => a.AccountType == "Checking").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Savings").Sum(a => a.Balance)) - (Accounts.Where(a => a.AccountType == "Credit").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Loan").Sum(a => a.Balance));
-    
-    public decimal TotalAssests() => (Accounts.Where(a => a.AccountType == "Checking").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Savings").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Investment").Sum(a => a.Balance));
-    
+    public decimal TotalFor(string type) => NetWorth.TotalFor(Accounts, type);
+    public decimal TotalNetworth() => NetWorth.Total(Accounts);
+    public decimal TotalAssests() => NetWorth.TotalAssets(Accounts);
 
     // not initially binded to an account, but will have its own statement which can have an account
 
@@ -54,8 +47,9 @@ public class IndexModel : PageModel
             return RedirectToPage("/Customers/Index");
         }
 
-        // need to add retrieval criteria 
-        Goals = await _db.Goals.ToListAsync();
+        Goals = await _db.Goals
+            .Where(g => g.CustomerId == CustomerId)
+            .ToListAsync();
         
         Accounts = await _db.Accounts
         .Where(a => a.CustomerId == CustomerId)
@@ -69,6 +63,7 @@ public class IndexModel : PageModel
         if (!ModelState.IsValid)
         {
             Goals = await _db.Goals
+                .Where(g => g.CustomerId == CustomerId)
                 .ToListAsync();
 
             Accounts = await _db.Accounts

@@ -1,2 +1,116 @@
 @page
 @model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+<div>
+    <h1>Dashboard</h1>
+    <p class="text-muted">Overview for @Model.Customer?.Name</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Net worth</div>
+                    <div class="fs-3 fw-semibold @(Model.NetWorthTotal < 0 ? "text-danger" : "")">@Model.NetWorthTotal.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Assets</div>
+                    <div class="fs-3 fw-semibold">@Model.Assets.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Liabilities</div>
+                    <div class="fs-3 fw-semibold">@Model.Liabilities.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Monthly cash flow (recurring)</div>
+                    <div class="fs-3 fw-semibold @(Model.MonthlyNet < 0 ? "text-danger" : "")">@Model.MonthlyNet.ToString("C")</div>
+                    <div class="small text-muted">In @Model.MonthlyIncome.ToString("C") · Out @Model.MonthlyExpenses.ToString("C")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <h2 class="h4">Accounts</h2>
+            @if (!Model.Accounts.Any())
+            {
+                <p>No accounts yet. <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Add one</a>.</p>
+            }
+            else
+            {
+                <table class="table">
+                    <thead><tr><th>Type</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        @foreach (var t in Model.ByType)
+                        {
+                            <tr>
+                                <td>@t.Type @(t.Liability ? "(owed)" : "")</td>
+                                <td class="text-end">@((t.Liability ? -t.Total : t.Total).ToString("C"))</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-semibold"><td>Net worth</td><td class="text-end">@Model.NetWorthTotal.ToString("C")</td></tr>
+                    </tfoot>
+                </table>
+                <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Manage accounts</a>
+            }
+        </div>
+
+        <div class="col-lg-6">
+            <h2 class="h4">Goals</h2>
+            @if (!Model.Goals.Any())
+            {
+                <p>No goals yet. <a asp-page="/Goals/Index" asp-route-customerId="@Model.CustomerId">Create one</a>.</p>
+            }
+            else
+            {
+                <p class="mb-2">
+                    Saved @Model.GoalSaved.ToString("C") of @Model.GoalTarget.ToString("C")
+                    (@IndexModel.Percent(Model.GoalSaved, Model.GoalTarget)%).
+                    <span class="@(Model.Unallocated < 0 ? "text-danger" : "text-muted")">
+                        @(Model.Unallocated < 0
+                            ? $"Goals exceed your assets by {(-Model.Unallocated).ToString("C")}."
+                            : $"{Model.Unallocated.ToString("C")} of your assets is not in a goal.")
+                    </span>
+                </p>
+                @foreach (var g in Model.Goals)
+                {
+                    var pct = IndexModel.Percent(g.Balance, g.GoalVal);
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>@g.Name</strong>
+                            <span>@g.Balance.ToString("C") / @g.GoalVal.ToString("C")</span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="@g.Name progress"
+                             aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar @(pct >= 100 ? "bg-success" : "")" style="width: @pct%">@pct%</div>
+                        </div>
+                        <div class="small text-muted">
+                            @(g.Balance >= g.GoalVal ? "Reached" : $"{(g.GoalVal - g.Balance).ToString("C")} to go")
+                        </div>
+                    </div>
+                }
+                <a asp-page="/Goals/Index" asp-route-customerId="@Model.CustomerId">Manage goals</a>
+            }
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a asp-page="/Forecast/Index" asp-route-customerId="@Model.CustomerId">Forecast</a>
+    </div>
+</div>
