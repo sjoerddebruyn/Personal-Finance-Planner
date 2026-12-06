@@ -40,6 +40,9 @@ public class IndexModel : PageModel
     [BindProperty]
     public string? Frequency { get; set; }
 
+    [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
+    public DateTime? StartDate { get; set; } = DateTime.Today;
+
     public Account? Account { get; set; }
     public List<Statement> Statements { get; set; } = new();
 
@@ -80,6 +83,7 @@ public class IndexModel : PageModel
             Balance = Balance,
             OneTime = OneTime,
             Frequency = OneTime ? "Once" : Frequency!,
+            StartDate = StartDate?.Date,
             CustomerId = CustomerId,
             AccountId = AccountId
         });

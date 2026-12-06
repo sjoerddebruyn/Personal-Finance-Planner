@@ -12,6 +12,9 @@ public class Statement{
     public bool OneTime {get; set;}
     // frequency of statement (monthly, annual) - useful for 
     public string Frequency {get; set;}
+    // first pay date (or the date of a one-time statement); recurring payments repeat from here.
+    // null means unknown: the forecast then anchors it on the forecast start date
+    public DateTime? StartDate {get; set;}
 
     // Account id to where the money will come from or go
     public int AccountId {get; set;}
