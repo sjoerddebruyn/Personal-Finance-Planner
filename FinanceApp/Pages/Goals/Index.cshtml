@@ -5,9 +5,13 @@
 }
 
 <div>
-    <h1>Goals</h1>
-    <p>Set money from your accounts aside for goals. Goals do not move money: they earmark part of an account's balance,
-       so the goals on an account can never add up to more than what is in it.</p>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Goals",
+        "Goals let you set money aside for things you are saving towards, like a holiday or an emergency fund. A goal reserves part of an account balance, so the goals on an account can never add up to more than what is in it.",
+        "Add a goal with its target amount and the account the money is kept in.",
+        "Enter how much is already saved for it, and what share of each paycheck should go towards it.",
+        "When you get paid, enter the amount under Split a paycheck and pick the account it was paid into. Each goal takes its share.",
+        "The Accounts table shows how much of each balance is reserved and how much is still free. The Forecast shows when each goal will be reached.")' />
 
     @if (!string.IsNullOrEmpty(Model.Message))
     {
@@ -15,6 +19,7 @@
     }
 
     <h2 class="h4 mt-4">Accounts</h2>
+    <p class="text-muted small">How much of each account is reserved for goals, and how much is free to spend or save towards a new goal.</p>
     @if (!Model.GoalAccounts.Any())
     {
         <p>You have no checking, savings, investment or retirement accounts yet.
@@ -95,13 +100,24 @@
     }
 
     <h2 class="h4 mt-4">Split a paycheck</h2>
-    <p>Each goal gets its % of the paycheck, up to what it still needs and what its account has free.
+    <p>Each goal gets its % of the paycheck, up to what it still needs.
        Your goals take @Model.TotalPercent.ToString("0.##")% of each paycheck in total (at most 100%).</p>
+    <p class="text-muted small">Pick the account your paycheck was paid into: the paycheck is added to its balance, and any goal
+       kept in a different account has its share moved there. Pick "Already in my balance" if you have already updated your
+       account balances; then nothing is added and goals only take money that is still free in their account.
+       The <a asp-page="/Forecast/Index">Forecast</a> does the same with your income statements to show when each goal will be reached.</p>
     <form method="post" class="row g-2 align-items-start mb-4">
         <div class="col-auto">
             <label asp-for="Paycheck" class="visually-hidden">Paycheck amount</label>
             <input asp-for="Paycheck" class="form-control" placeholder="Paycheck amount" step="0.01" min="0" />
             <span asp-validation-for="Paycheck" class="text-danger"></span>
+        </div>
+        <div class="col-auto">
+            <label asp-for="DepositAccountId" class="visually-hidden">Paid into</label>
+            <select asp-for="DepositAccountId" asp-items="Model.DepositOptions" class="form-select">
+                <option value="">Already in my balance</option>
+            </select>
+            <span asp-validation-for="DepositAccountId" class="text-danger"></span>
         </div>
         <div class="col-auto">
             <button type="submit" asp-page-handler="Split" class="btn btn-secondary">Split paycheck</button>

@@ -1,0 +1,39 @@
+@page
+@model EditModel
+@{
+    ViewData["Title"] = "Edit holding";
+}
+<div>
+    <h1>Edit @Model.Holding!.Symbol</h1>
+    <p class="text-muted">In @Model.Holding.Account.Name. Change the share count after you buy or sell, or fix the average cost.</p>
+    <form method="post">
+        <input type="hidden" asp-for="Id" />
+        <div class="mb-3">
+            <label asp-for="Quantity" class="form-label"></label>
+            <input asp-for="Quantity" class="form-control" step="any" />
+            <span asp-validation-for="Quantity" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="AverageCost" class="form-label"></label>
+            <input asp-for="AverageCost" class="form-control" step="0.01" />
+            <div class="form-text">What you paid per share on average. Your broker lists this as "average cost" or "cost basis per share".</div>
+            <span asp-validation-for="AverageCost" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Price" class="form-label"></label>
+            @if (Model.LivePrices)
+            {
+                <input asp-for="Price" class="form-control" disabled />
+                <div class="form-text">Live prices are on, so this updates by itself.</div>
+            }
+            else
+            {
+                <input asp-for="Price" class="form-control" step="0.01" />
+                <div class="form-text">Live prices are off. Type today's price to keep the value up to date.</div>
+            }
+            <span asp-validation-for="Price" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a asp-page="/Investments/Index" class="btn btn-secondary">Cancel</a>
+    </form>
+</div>

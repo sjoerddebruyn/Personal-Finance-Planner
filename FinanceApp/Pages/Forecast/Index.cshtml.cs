@@ -35,6 +35,8 @@ public class IndexModel : CustomerPageModel
 
     public List<Account> Accounts { get; set; } = new();
     public List<TimelinePeriod> Timeline { get; set; } = new();
+    public List<GoalProjection> GoalProjections { get; set; } = new();
+    public DateOnly EndDate { get; set; }
     public DateOnly StartDate { get; set; }
 
     // Chart data: x labels are the period end dates, first series is net worth when there is more than one account.
@@ -63,12 +65,27 @@ public class IndexModel : CustomerPageModel
             ? Accounts
             : Accounts.Where(a => a.Id == AccountId).ToList();
 
-        var ids = selected.Select(a => a.Id).ToList();
+        // Simulate every account, even when only one is shown: a paycheck in one account can send goal money to
+        // another, and that move only adds up when both accounts are in the simulation.
+        var ids = Accounts.Select(a => a.Id).ToList();
         var statements = await _db.Statements
             .Where(s => ids.Contains(s.AccountId))
             .ToListAsync();
+        var goals = await _db.Goals
+            .Where(g => g.CustomerId == CustomerId)
+            .ToListAsync();
 
-        Timeline = Forecasting.BuildTimeline(selected, statements, StartDate, end, Period);
+        EndDate = end;
+        var result = Forecasting.Simulate(Accounts, statements, goals, StartDate, end, Period);
+
+        // Keep only the rows (and goals) of the account that was picked.
+        var shown = selected.Select(a => a.Id).ToHashSet();
+        Timeline = result.Timeline
+            .Select(p => p with { Accounts = p.Accounts.Where(r => shown.Contains(r.AccountId)).ToList() })
+            .ToList();
+        GoalProjections = result.Goals
+            .Where(g => AccountId is null || g.AccountId == AccountId)
+            .ToList();
         BuildChart(selected);
 
         return Page();

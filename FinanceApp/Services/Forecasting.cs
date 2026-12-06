@@ -9,6 +9,8 @@ public enum ForecastPeriod { Weekly, Monthly }
 /// <param name="Income">Income paid into the account during the period (user perspective, positive).</param>
 /// <param name="Expenses">Expenses paid from the account during the period (user perspective, positive).</param>
 /// <param name="Interest">Interest posted during the period, in account-balance terms (for a loan or credit card it increases what is owed).</param>
+/// <param name="GoalTransfers">Paycheck shares moved between accounts for goals (user perspective): positive when money
+/// arrived here for a goal, negative when a paycheck paid here sent part of itself to a goal in another account.</param>
 public record AccountPeriod(
     int AccountId,
     string Account,
@@ -17,7 +19,8 @@ public record AccountPeriod(
     decimal Income,
     decimal Expenses,
     decimal Interest,
-    decimal Closing)
+    decimal Closing,
+    decimal GoalTransfers = 0)
 {
     /// <summary>Contribution to net worth: liabilities count against it.</summary>
     public decimal NetWorthClosing => IsLiability ? -Closing : Closing;
@@ -30,6 +33,26 @@ public record TimelinePeriod(DateOnly Start, DateOnly End, IReadOnlyList<Account
     public decimal Expenses => Accounts.Sum(a => a.Expenses);
     public decimal NetWorth => Accounts.Sum(a => a.NetWorthClosing);
 }
+
+/// <summary>Where a goal ends up over the forecast.</summary>
+/// <param name="ReachedOn">The day the goal hits its target: the forecast start if it already has, null if not within the forecast.</param>
+public record GoalProjection(
+    int GoalId,
+    string Name,
+    int? AccountId,
+    decimal Target,
+    decimal StartBalance,
+    decimal EndBalance,
+    decimal ContributionPercent,
+    DateOnly? ReachedOn)
+{
+    public bool AlreadyReached => Target > 0 && StartBalance >= Target;
+    /// <summary>Share of the target saved by the end of the forecast, 0 to 1.</summary>
+    public decimal Progress => Target <= 0 ? 1 : Math.Min(1, EndBalance / Target);
+}
+
+/// <summary>Everything the forecast works out: the timeline and each goal's projection.</summary>
+public record ForecastResult(List<TimelinePeriod> Timeline, List<GoalProjection> Goals);
 
 public static class Forecasting
 {
@@ -116,10 +139,7 @@ public static class Forecasting
     }
 
     /// <summary>
-    /// Simulates every account day by day from the end of <paramref name="start"/> through <paramref name="end"/>.
-    /// Statements post on their pay dates. Interest accrues daily on the closing balance at Rate% a year
-    /// (Rate / 365 per day) and is posted, so it compounds, at the end of each calendar month and on the
-    /// final day. The result is grouped into weekly or calendar-month periods.
+    /// The timeline only, without goals. See <see cref="Simulate"/> for how it is worked out.
     /// </summary>
     public static List<TimelinePeriod> BuildTimeline(
         IEnumerable<Account> accounts,
@@ -127,29 +147,62 @@ public static class Forecasting
         DateOnly start,
         DateOnly end,
         ForecastPeriod period = ForecastPeriod.Monthly)
+        => Simulate(accounts, statements, Array.Empty<Goal>(), start, end, period).Timeline;
+
+    /// <summary>
+    /// Simulates every account day by day from the end of <paramref name="start"/> through <paramref name="end"/>.
+    /// <list type="bullet">
+    /// <item>Statements post on their pay dates: income adds to its account, expenses take from it.</item>
+    /// <item>Every income payment is treated as a paycheck. Each goal with a ContributionPercent takes its share
+    /// (rounded to cents, never more than the goal still needs), in goal order, the same way the Goals page splits a
+    /// paycheck. If the goal lives in another account, that share is moved there, so the money really shows up in the
+    /// goal's account. The day a goal's balance reaches its target is its projected date.</item>
+    /// <item>Interest accrues daily on the closing balance at Rate% a year (Rate / 365 per day) and is posted, so it
+    /// compounds, at the end of each calendar month and on the final day.</item>
+    /// </list>
+    /// The result is grouped into weekly or calendar-month periods. Nothing passed in is changed.
+    /// </summary>
+    public static ForecastResult Simulate(
+        IEnumerable<Account> accounts,
+        IEnumerable<Statement> statements,
+        IEnumerable<Goal> goals,
+        DateOnly start,
+        DateOnly end,
+        ForecastPeriod period = ForecastPeriod.Monthly)
     {
         var accountList = accounts.ToList();
+        var accountIds = accountList.Select(a => a.Id).ToHashSet();
+        var goalList = goals.OrderBy(g => g.Id).ToList();
         var timeline = new List<TimelinePeriod>();
-        if (end <= start || accountList.Count == 0) return timeline;
 
-        // Pre-compute each account's payments by date.
-        var payments = new Dictionary<int, Dictionary<DateOnly, (decimal Income, decimal Expenses)>>();
-        foreach (var account in accountList)
+        // A goal can only receive paycheck shares when it is linked to an account in this forecast.
+        var goalBalance = goalList.ToDictionary(g => g.Id, g => g.Balance);
+        var reachedOn = goalList.ToDictionary(g => g.Id, g => g.Balance >= g.GoalVal ? start : (DateOnly?)null);
+        var contributing = goalList
+            .Where(g => g.ContributionPercent > 0 && g.AccountId is { } id && accountIds.Contains(id))
+            .ToList();
+
+        if (end <= start || accountList.Count == 0)
+            return new ForecastResult(timeline, Project(goalList, goalBalance, reachedOn));
+
+        // Pre-compute every payment by date, so each simulated day is a quick lookup.
+        var paymentsByDate = new Dictionary<DateOnly, List<Statement>>();
+        foreach (var s in statements.Where(s => accountIds.Contains(s.AccountId)))
         {
-            var byDate = new Dictionary<DateOnly, (decimal Income, decimal Expenses)>();
-            foreach (var s in statements.Where(s => s.AccountId == account.Id))
+            foreach (var date in Occurrences(s, start, end))
             {
-                foreach (var date in Occurrences(s, start, end))
-                {
-                    byDate.TryGetValue(date, out var t);
-                    byDate[date] = IsIncome(s) ? (t.Income + s.Balance, t.Expenses) : (t.Income, t.Expenses + s.Balance);
-                }
+                if (!paymentsByDate.TryGetValue(date, out var list)) paymentsByDate[date] = list = new();
+                list.Add(s);
             }
-            payments[account.Id] = byDate;
         }
 
+        var liability = accountList.ToDictionary(a => a.Id, IsLiability);
         var balance = accountList.ToDictionary(a => a.Id, a => a.Balance);
         var accrued = accountList.ToDictionary(a => a.Id, _ => 0m);
+
+        // Adds money to an account from the user's point of view. For credit and loans the balance is what you owe,
+        // so money coming in lowers it.
+        void Credit(int accountId, decimal amount) => balance[accountId] += liability[accountId] ? -amount : amount;
 
         var periodStart = start.AddDays(1);
         while (periodStart <= end)
@@ -159,47 +212,77 @@ public static class Forecasting
                 : new DateOnly(periodStart.Year, periodStart.Month, DateTime.DaysInMonth(periodStart.Year, periodStart.Month));
             if (periodEnd > end) periodEnd = end;
 
-            var rows = new List<AccountPeriod>(accountList.Count);
-            foreach (var account in accountList)
+            // Running totals for this period, per account.
+            var opening = new Dictionary<int, decimal>(balance);
+            var income = accountList.ToDictionary(a => a.Id, _ => 0m);
+            var expenses = accountList.ToDictionary(a => a.Id, _ => 0m);
+            var interest = accountList.ToDictionary(a => a.Id, _ => 0m);
+            var goalTransfers = accountList.ToDictionary(a => a.Id, _ => 0m);
+
+            for (var day = periodStart; day <= periodEnd; day = day.AddDays(1))
             {
-                bool liability = IsLiability(account);
-                decimal dailyRate = account.Rate / 100m / 365m;
-                decimal opening = balance[account.Id];
-                decimal income = 0, expenses = 0, interest = 0;
-
-                for (var day = periodStart; day <= periodEnd; day = day.AddDays(1))
+                // 1. Payments of the day, then each paycheck's goal shares.
+                if (paymentsByDate.TryGetValue(day, out var todays))
                 {
-                    if (payments[account.Id].TryGetValue(day, out var p))
+                    foreach (var s in todays)
                     {
-                        income += p.Income;
-                        expenses += p.Expenses;
-                        // For credit and loans the balance is what you owe, so the direction flips.
-                        decimal net = p.Income - p.Expenses;
-                        balance[account.Id] += liability ? -net : net;
+                        if (!IsIncome(s))
+                        {
+                            expenses[s.AccountId] += s.Balance;
+                            Credit(s.AccountId, -s.Balance);
+                            continue;
+                        }
+
+                        income[s.AccountId] += s.Balance;
+                        Credit(s.AccountId, s.Balance);
+
+                        foreach (var goal in contributing)
+                        {
+                            var requested = Math.Round(s.Balance * goal.ContributionPercent / 100m, 2);
+                            var added = Math.Min(requested, Math.Max(0, goal.GoalVal - goalBalance[goal.Id]));
+                            if (added <= 0) continue;
+
+                            goalBalance[goal.Id] += added;
+                            var target = goal.AccountId!.Value;
+                            if (target != s.AccountId)
+                            {
+                                Credit(s.AccountId, -added);
+                                Credit(target, added);
+                                goalTransfers[s.AccountId] -= added;
+                                goalTransfers[target] += added;
+                            }
+                            if (reachedOn[goal.Id] is null && goalBalance[goal.Id] >= goal.GoalVal) reachedOn[goal.Id] = day;
+                        }
                     }
+                }
 
-                    accrued[account.Id] += balance[account.Id] * dailyRate;
-
-                    bool monthEnd = day.AddDays(1).Day == 1;
+                // 2. Interest on what is in each account at the end of the day.
+                bool monthEnd = day.AddDays(1).Day == 1;
+                foreach (var account in accountList)
+                {
+                    accrued[account.Id] += balance[account.Id] * (account.Rate / 100m / 365m);
                     if (monthEnd || day == end)
                     {
                         decimal posted = Math.Round(accrued[account.Id], 2, MidpointRounding.AwayFromZero);
                         balance[account.Id] += posted;
-                        interest += posted;
+                        interest[account.Id] += posted;
                         accrued[account.Id] = 0;
                     }
                 }
-
-                rows.Add(new AccountPeriod(account.Id, DisplayName(account), liability,
-                    opening, income, expenses, interest, balance[account.Id]));
             }
 
+            var rows = accountList.Select(a => new AccountPeriod(a.Id, DisplayName(a), liability[a.Id],
+                opening[a.Id], income[a.Id], expenses[a.Id], interest[a.Id], balance[a.Id], goalTransfers[a.Id])).ToList();
             timeline.Add(new TimelinePeriod(periodStart, periodEnd, rows));
             periodStart = periodEnd.AddDays(1);
         }
 
-        return timeline;
+        return new ForecastResult(timeline, Project(goalList, goalBalance, reachedOn));
     }
+
+    private static List<GoalProjection> Project(List<Goal> goals, Dictionary<int, decimal> endBalance, Dictionary<int, DateOnly?> reachedOn) =>
+        goals.Select(g => new GoalProjection(g.Id, g.Name, g.AccountId, g.GoalVal, g.Balance, endBalance[g.Id],
+            g.ContributionPercent, reachedOn[g.Id])).ToList();
 
     public static string DisplayName(Account account) =>
         string.IsNullOrWhiteSpace(account.Name) ? account.AccountType : $"{account.Name} ({account.AccountType})";

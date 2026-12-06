@@ -4,7 +4,13 @@
     ViewData["Title"] = "Accounts";
 }
 <div>
-    <h1 class="mb-4">Accounts</h1>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Accounts",
+        "Your accounts are where your money lives, and what you owe. Their balances add up to your net worth, and every statement, goal and forecast starts from them.",
+        "Add each bank account, savings account, investment or retirement account with its current balance.",
+        "Add credit cards and loans too, with the amount you owe as a positive number. They count against your net worth.",
+        "Fill in the yearly interest rate so the forecast can grow savings and loans over time. Use 0 if there is none.",
+        "Click Statements next to an account to add the paychecks and bills paid into or out of it.")' />
 
     <div class="row g-3 mb-4">
         <div class="col-md-4">
@@ -62,11 +68,13 @@
                 <div class="col-md-4">
                     <label asp-for="Balance" class="form-label"></label>
                     <input asp-for="Balance" class="form-control"/>
+                    <div class="form-text">What is in it today. For a card or loan, what you owe.</div>
                     <span asp-validation-for="Balance" class="text-danger"></span>
                 </div>
                 <div class="col-md-4">
                     <label asp-for="Rate" class="form-label"></label>
                     <input asp-for="Rate" class="form-control"/>
+                    <div class="form-text">Yearly interest, e.g. 4.5. Use 0 if none.</div>
                     <span asp-validation-for="Rate" class="text-danger"></span>
                 </div>
                 <div class="col-md-4">
@@ -81,7 +89,12 @@
         </div>
     </div>
 
-    <table class="table mt-4">
+    <h2 class="h5 mt-4">Your accounts</h2>
+    @if (!Model.Accounts.Any())
+    {
+        <p class="text-muted">No accounts yet. Add your first one above.</p>
+    }
+    <table class="table">
         <thead>
             <tr><th>Name</th><th>Type</th><th>Balance</th><th>Rate</th><th>Opened</th><th></th></tr>
         </thead>
@@ -98,13 +111,18 @@
                         <a asp-page="/Statements/Index"
                         asp-route-accountId="@a.Id">Statements</a>
                         |
+                        @if (FinanceApp.Services.Portfolio.CanHoldInvestments(a.AccountType))
+                        {
+                            <a asp-page="/Investments/Index">Holdings</a>
+                            <text>|</text>
+                        }
                         <a asp-page="/Accounts/Edit"
                         asp-route-id="@a.Id">Edit</a>
                         |
                         <form method="post" class="d-inline"
                               asp-page-handler="Delete"
                               asp-route-id="@a.Id"
-                              data-confirm="Delete @a.Name and all its statements?">
+                              data-confirm="Delete @a.Name and all its statements and holdings?">
                             <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
                         </form>
                     </td>
