@@ -51,6 +51,9 @@ public class RegisterModel : PageModel
         _db.Customers.Add(customer);
         await _db.SaveChangesAsync();
 
+        // Give every new customer a starter list of spending categories to budget with.
+        await BudgetRules.AddDefaultsAsync(_db, customer.Id);
+
         // Sign the new customer straight in, so they land on their (empty) accounts page.
         await CustomerAuth.SignInAsync(HttpContext, customer, rememberMe: false);
         return RedirectToPage("/Accounts/Index");

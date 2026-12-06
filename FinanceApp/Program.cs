@@ -52,6 +52,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Accounts");
     options.Conventions.AuthorizeFolder("/Statements");
     options.Conventions.AuthorizeFolder("/Goals");
+    options.Conventions.AuthorizeFolder("/Budgets");
     options.Conventions.AuthorizeFolder("/Forecast");
     options.Conventions.AuthorizeFolder("/Investments");
 });

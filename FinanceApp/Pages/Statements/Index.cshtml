@@ -45,6 +45,14 @@
             <input asp-for="Balance" class="form-control" />
             <span asp-validation-for="Balance" class="text-danger"></span>
         </div>
+        <div class="mb-3" id="categoryGroup">
+            <label asp-for="CategoryId" class="form-label"></label>
+            <select asp-for="CategoryId" class="form-select" asp-items="Model.CategoryOptions">
+                <option value="">No category</option>
+            </select>
+            <div class="form-text">Groups this expense on the <a asp-page="/Budgets/Index">Budgets</a> page and the Dashboard.</div>
+            <span asp-validation-for="CategoryId" class="text-danger"></span>
+        </div>
         <div class="form-check mb-3">
             <input asp-for="OneTime" class="form-check-input" />
             <label asp-for="OneTime" class="form-check-label"></label>
@@ -67,13 +75,14 @@
 
     <table class="table mt-4">
         <thead>
-            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th><th></th></tr>
+            <tr><th>Type</th><th>Category</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Statements)
             {
                 <tr>
                     <td>@s.StatementType</td>
+                    <td>@(s.Category?.Name ?? (s.StatementType == "Income" ? "" : "None"))</td>
                     <td>@s.Name</td>
                     <td>@s.Description</td>
                     <td>@s.Balance.ToString("C")</td>
@@ -110,4 +119,12 @@
     }
     oneTime.addEventListener("change", toggleFrequency);
     toggleFrequency();
+
+    // Income has no spending category, so hide the category picker when "Income" is chosen.
+    const type = document.getElementById("StatementType");
+    function toggleCategory() {
+        document.getElementById("categoryGroup").style.display = type.value === "Income" ? "none" : "";
+    }
+    type.addEventListener("change", toggleCategory);
+    toggleCategory();
 </script>

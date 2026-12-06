@@ -113,6 +113,66 @@
     </div>
 
     <div class="mt-4">
+        @{
+            var spending = Model.Spending;
+            var budgeted = spending.Where(r => r.Budget != null).ToList();
+        }
+        <h2 class="h4">Spending by category · @Model.ThisMonth.ToString("MMMM yyyy")</h2>
+        <p class="text-muted">Expenses that fall in this month, grouped by the category you gave them on the Statements page.</p>
+        @if (!spending.Any())
+        {
+            <p>No expenses this month yet. <a asp-page="/Statements/Index">Add your statements</a> and give them a category.</p>
+        }
+        else
+        {
+            @if (budgeted.Any())
+            {
+                var over = budgeted.Count(r => r.OverBudget);
+                <p class="mb-3 @(over > 0 ? "text-danger" : "")">
+                    @(over == 0
+                        ? $"All {budgeted.Count} budgeted categories are within their limit."
+                        : $"{over} of {budgeted.Count} budgeted categories are over their limit.")
+                </p>
+            }
+            <div class="row g-3">
+                @foreach (var r in spending)
+                {
+                    // With a budget the bar shows how much of it is used; without one, the share of the biggest category.
+                    var pct = r.Budget != null ? r.PercentUsed : IndexModel.Percent(r.Spent, Model.LargestSpend);
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between">
+                            <strong>@r.Name</strong>
+                            <span>
+                                @r.Spent.ToString("C")
+                                @if (r.Budget is { } b) { <span class="text-muted">/ @b.ToString("C")</span> }
+                            </span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="@r.Name spending"
+                             aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar @(r.OverBudget ? "bg-danger" : r.Budget == null ? "bar-unbudgeted" : "")" style="width: @pct%"></div>
+                        </div>
+                        <div class="small @(r.OverBudget ? "text-danger" : "text-muted")">
+                            @if (r.Budget is { } limit)
+                            {
+                                @(r.OverBudget ? $"{(r.Spent - limit).ToString("C")} over budget" : $"{(limit - r.Spent).ToString("C")} left")
+                            }
+                            else if (r.CategoryId == null)
+                            {
+                                <text>Not in a category</text>
+                            }
+                            else
+                            {
+                                <text>No budget set</text>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+            <a class="d-inline-block mt-3" asp-page="/Budgets/Index">Manage budgets</a>
+        }
+    </div>
+
+    <div class="mt-4">
         <a asp-page="/Forecast/Index">Forecast</a>
     </div>
 </div>

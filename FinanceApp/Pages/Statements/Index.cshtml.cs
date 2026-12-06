@@ -37,6 +37,10 @@ public class IndexModel : CustomerPageModel
     [BindProperty]
     public string? Frequency { get; set; }
 
+    // Optional spending category; only kept for expenses (income has no category).
+    [BindProperty, Display(Name = "Category")]
+    public int? CategoryId { get; set; }
+
     [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
     public DateTime? StartDate { get; set; } = DateTime.Today;
 
@@ -46,6 +50,7 @@ public class IndexModel : CustomerPageModel
 
     public SelectList TypeOptions => new(Enum.GetNames<StatementKind>());
     public SelectList FrequencyOptions => new(Enum.GetNames<StatementFrequency>());
+    public SelectList CategoryOptions { get; set; } = new(Array.Empty<object>());
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -68,6 +73,8 @@ public class IndexModel : CustomerPageModel
             ModelState.AddModelError(nameof(Frequency), "Select a frequency.");
         }
 
+        await ValidateCategoryAsync();
+
         if (!ModelState.IsValid)
         {
             return Page();
@@ -82,6 +89,7 @@ public class IndexModel : CustomerPageModel
             OneTime = OneTime,
             Frequency = OneTime ? "Once" : Frequency!,
             StartDate = StartDate?.Date,
+            CategoryId = CategoryId,
             CustomerId = CustomerId,
             AccountId = AccountId
         });
@@ -123,8 +131,31 @@ public class IndexModel : CustomerPageModel
         if (Account == null) return false;
 
         Statements = await _db.Statements
+            .Include(s => s.Category)   // also load each statement's category, for the table
             .Where(s => s.CustomerId == CustomerId && s.AccountId == AccountId)
             .ToListAsync();
+        await LoadCategoriesAsync();
         return true;
+    }
+
+    // A category is only kept for expenses, and must be one of this customer's own categories
+    // (the id comes from the browser, so we check it rather than trust it).
+    private async Task ValidateCategoryAsync()
+    {
+        if (StatementType == nameof(StatementKind.Income)) CategoryId = null;
+        if (CategoryId != null &&
+            !await _db.Categories.AnyAsync(c => c.Id == CategoryId && c.CustomerId == CustomerId))
+        {
+            ModelState.AddModelError(nameof(CategoryId), "Select one of your categories.");
+        }
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        var categories = await _db.Categories
+            .Where(c => c.CustomerId == CustomerId)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+        CategoryOptions = new SelectList(categories, nameof(Category.Id), nameof(Category.Name));
     }
 }

@@ -21,6 +21,13 @@ public class IndexModel : CustomerPageModel
     public List<Account> Accounts { get; set; } = new();
     public List<Goal> Goals { get; set; } = new();
     public List<Statement> Statements { get; set; } = new();
+    public List<Category> Categories { get; set; } = new();
+
+    // This calendar month's expenses per category (see Services/BudgetRules.cs for how they're counted).
+    public DateOnly ThisMonth { get; } = DateOnly.FromDateTime(DateTime.Today);
+    public List<CategorySpending> Spending => BudgetRules.SpendingByCategory(Statements, Categories, ThisMonth);
+    // The biggest amount in the list; bars for categories without a budget are drawn relative to it.
+    public decimal LargestSpend => Spending.Select(r => r.Spent).DefaultIfEmpty(0).Max();
 
     public decimal NetWorthTotal => NetWorth.Total(Accounts);
     public decimal Assets => NetWorth.TotalAssets(Accounts);
@@ -54,6 +61,7 @@ public class IndexModel : CustomerPageModel
         Accounts = await _db.Accounts.Where(a => a.CustomerId == CustomerId).ToListAsync();
         Goals = await _db.Goals.Include(g => g.Account).Where(g => g.CustomerId == CustomerId).ToListAsync();
         Statements = await _db.Statements.Where(s => s.CustomerId == CustomerId).ToListAsync();
+        Categories = await _db.Categories.Where(c => c.CustomerId == CustomerId).ToListAsync();
         return Page();
     }
 }

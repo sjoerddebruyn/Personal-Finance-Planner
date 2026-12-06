@@ -252,6 +252,9 @@ a.nav-user:focus {
   --bs-progress-bar-bg: var(--fa-taupe);
 }
 
+/* Spending in a category without a budget: a lighter bar, since there is no limit to measure against. */
+.progress-bar.bar-unbudgeted { background-color: var(--fa-sand); }
+
 .text-muted { color: var(--bs-secondary-color) !important; }
 
 .alert-info {
