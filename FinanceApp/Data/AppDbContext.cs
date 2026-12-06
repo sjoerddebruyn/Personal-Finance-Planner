@@ -13,4 +13,14 @@ public class AppDbContext : DbContext
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Statement> Statements => Set<Statement>();
     public DbSet<Goal> Goals => Set<Goal>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Deleting an account unlinks its goals instead of deleting them.
+        modelBuilder.Entity<Goal>()
+            .HasOne(g => g.Account)
+            .WithMany()
+            .HasForeignKey(g => g.AccountId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
 }
