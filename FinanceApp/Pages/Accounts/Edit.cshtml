@@ -28,7 +28,15 @@
         </div>
         <div class="mb-3">
             <label asp-for="Balance" class="form-label"></label>
-            <input asp-for="Balance" class="form-control" />
+            @if (Model.HasHoldings)
+            {
+                <input asp-for="Balance" class="form-control" disabled />
+                <div class="form-text">This account holds investments, so its balance is cash + holdings value. Change it on the <a asp-page="/Investments/Index">Investments</a> page.</div>
+            }
+            else
+            {
+                <input asp-for="Balance" class="form-control" />
+            }
             <span asp-validation-for="Balance" class="text-danger"></span>
         </div>
         <div class="mb-3">
