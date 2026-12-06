@@ -23,6 +23,12 @@
     "Add a one-off payment, like a tax refund or a holiday, as \"Happens once\".",
     "Check the monthly totals to see what is left over, then open the Forecast to see where that takes you.")' />
 
+@* Set by the Import page after it saves; TempData lasts for exactly one page load. *@
+@if (TempData["ImportMessage"] is string importMessage)
+{
+    <div class="alert alert-success">@importMessage</div>
+}
+
 @* Account picker. It is a GET form: changing the dropdown reloads the page with ?accountId=… in the URL. *@
 <form method="get" class="card mb-4">
     <div class="card-body d-flex flex-wrap align-items-end gap-3">
@@ -40,7 +46,10 @@
             <div class="text-muted small">Current balance</div>
             <div class="fs-5 fw-semibold">@Model.Account?.Balance.ToString("C")</div>
         </div>
-        <a asp-page="/Accounts/Index" class="ms-auto small">Manage accounts</a>
+        <div class="ms-auto d-flex align-items-center gap-3">
+            <a asp-page="/Statements/Import" asp-route-accountId="@Model.AccountId" class="btn btn-outline-secondary btn-sm">Import from bank CSV</a>
+            <a asp-page="/Accounts/Index" class="small">Manage accounts</a>
+        </div>
     </div>
 </form>
 
