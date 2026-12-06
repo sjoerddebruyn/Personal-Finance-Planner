@@ -3,7 +3,7 @@
 <div>
     <h2>Statements</h2>
     <p>Enter your statements here, this includes any monthly rent or income</p>
-    <p><strong>Account:</strong> @Model.Account?.AccountType (@Model.Account?.Balance.ToString("C"))</p>
+    <p><strong>Account:</strong> @Model.Account?.Name (@Model.Account?.AccountType, @Model.Account?.Balance.ToString("C"))</p>
 
     <form method="post">
         <input type="hidden" asp-for="CustomerId" />
@@ -53,7 +53,7 @@
 
     <table class="table mt-4">
         <thead>
-            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th></tr>
+            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Statements)
@@ -65,6 +65,21 @@
                     <td>@s.Balance.ToString("C")</td>
                     <td>@s.Frequency</td>
                     <td>@(s.StartDate?.ToString("d") ?? "Not set")</td>
+                    <td class="text-nowrap">
+                        <a asp-page="/Statements/Edit"
+                           asp-route-customerId="@Model.CustomerId"
+                           asp-route-accountId="@Model.AccountId"
+                           asp-route-id="@s.Id">Edit</a>
+                        |
+                        <form method="post" class="d-inline"
+                              asp-page-handler="Delete"
+                              asp-route-customerId="@Model.CustomerId"
+                              asp-route-accountId="@Model.AccountId"
+                              asp-route-id="@s.Id"
+                              data-confirm="Delete the statement @s.Name?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
+                        </form>
+                    </td>
                 </tr>
             }
         </tbody>

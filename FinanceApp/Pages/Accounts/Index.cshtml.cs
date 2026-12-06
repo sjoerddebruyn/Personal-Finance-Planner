@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using FinanceApp.Data;
 using FinanceApp.Models;
+using FinanceApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -40,18 +41,10 @@ public class IndexModel : PageModel
     [BindProperty, Required]
     public decimal Rate {get; set;}
 
-    public decimal TotalFor(string type) => Accounts.Where(a => a.AccountType== type).Sum(a => a.Balance);
-    
-    public decimal TotalNetworth() => (Accounts.Where(a => a.AccountType == "Checking").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Savings").Sum(a => a.Balance)) - (Accounts.Where(a => a.AccountType == "Credit").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Loan").Sum(a => a.Balance));
-    
-    public decimal TotalAssests() => (Accounts.Where(a => a.AccountType == "Checking").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Savings").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Investment").Sum(a => a.Balance));
-    
-    public decimal TotalLiabilities() => (Accounts.Where(a => a.AccountType == "Credit").Sum(a => a.Balance) 
-    + Accounts.Where(a => a.AccountType == "Loan").Sum(a => a.Balance));
+    public decimal TotalFor(string type) => NetWorth.TotalFor(Accounts, type);
+    public decimal TotalNetworth() => NetWorth.Total(Accounts);
+    public decimal TotalAssests() => NetWorth.TotalAssets(Accounts);
+    public decimal TotalLiabilities() => NetWorth.TotalLiabilities(Accounts);
 
     public List<Account> Accounts { get; set; } = new();
 
@@ -93,5 +86,21 @@ public class IndexModel : PageModel
         await _db.SaveChangesAsync();
 
         return RedirectToPage(new { customerId = CustomerId });    
+    }
+
+    // Deletes the account and the statements attached to it.
+    public async Task<IActionResult> OnPostDeleteAsync(int id)
+    {
+        var account = await _db.Accounts
+            .FirstOrDefaultAsync(a => a.Id == id && a.CustomerId == CustomerId);
+        if (account != null)
+        {
+            var statements = _db.Statements.Where(s => s.AccountId == id && s.CustomerId == CustomerId);
+            _db.Statements.RemoveRange(statements);
+            _db.Accounts.Remove(account);
+            await _db.SaveChangesAsync();
+        }
+
+        return RedirectToPage(new { customerId = CustomerId });
     }
 }

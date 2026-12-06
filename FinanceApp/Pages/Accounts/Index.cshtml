@@ -55,19 +55,33 @@
     </form>
     <table class="table mt-4">
         <thead>
-            <tr><th>Type</th><th>Balance</th><th>Opened</th></tr>
+            <tr><th>Name</th><th>Type</th><th>Balance</th><th>Rate</th><th>Opened</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var a in Model.Accounts)
             {
                 <tr>
+                    <td>@a.Name</td>
                     <td>@a.AccountType</td>
                     <td>@a.Balance.ToString("C")</td>
+                    <td>@a.Rate.ToString("0.##")%</td>
                     <td>@a.OpenedOn.ToString("yyyy-MM-dd")</td>
-                    <td>
+                    <td class="text-nowrap">
                         <a asp-page="/Statements/Index"
                         asp-route-customerId="@Model.CustomerId"
                         asp-route-accountId="@a.Id">Statements</a>
+                        |
+                        <a asp-page="/Accounts/Edit"
+                        asp-route-customerId="@Model.CustomerId"
+                        asp-route-id="@a.Id">Edit</a>
+                        |
+                        <form method="post" class="d-inline"
+                              asp-page-handler="Delete"
+                              asp-route-customerId="@Model.CustomerId"
+                              asp-route-id="@a.Id"
+                              data-confirm="Delete @a.Name and all its statements?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
+                        </form>
                     </td>
                 </tr>
             }
@@ -75,6 +89,7 @@
     </table>
 
     <a asp-page="/Customers/Index">Back to customers</a>
-    <a asp-page="/Forecast/Index" asp-route-customerId="@Model.CustomerId">Forecast</a>
+    <a asp-page="/Dashboard/Index" asp-route-customerId="@Model.CustomerId">Dashboard</a>
     <a asp-page="/Goals/Index" asp-route-customerId="@Model.CustomerId">Goals</a>
+    <a asp-page="/Forecast/Index" asp-route-customerId="@Model.CustomerId">Forecast</a>
 </div>
