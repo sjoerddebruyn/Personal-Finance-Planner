@@ -80,7 +80,7 @@ public class IndexModel : CustomerPageModel
         return RedirectToPage();    
     }
 
-    // Deletes the account and the statements attached to it.
+    // Deletes the account and the statements and holdings attached to it.
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
         var account = await _db.Accounts
@@ -89,6 +89,7 @@ public class IndexModel : CustomerPageModel
         {
             var statements = _db.Statements.Where(s => s.AccountId == id && s.CustomerId == CustomerId);
             _db.Statements.RemoveRange(statements);
+            _db.Holdings.RemoveRange(_db.Holdings.Where(h => h.AccountId == id && h.CustomerId == CustomerId));
             _db.Accounts.Remove(account);
             await _db.SaveChangesAsync();
         }
