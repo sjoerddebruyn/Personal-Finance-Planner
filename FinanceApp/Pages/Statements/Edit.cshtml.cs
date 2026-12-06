@@ -45,14 +45,14 @@ public class EditModel : CustomerPageModel
     [BindProperty, Display(Name = "Category")]
     public int? CategoryId { get; set; }
 
-    [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
+    [BindProperty, DataType(DataType.Date), Display(Name = "Next or first payment date")]
     public DateTime? StartDate { get; set; }
 
     [BindProperty, Display(Name = "Paid into or from")]
     public int NewAccountId { get; set; }
 
-    public SelectList TypeOptions => new(Enum.GetNames<StatementKind>());
-    public SelectList FrequencyOptions => new(Enum.GetNames<StatementFrequency>());
+    public List<SelectListItem> TypeOptions => StatementText.TypeOptions(StatementType);
+    public List<SelectListItem> FrequencyOptions => StatementText.FrequencyOptions(Frequency);
     public SelectList CategoryOptions { get; set; } = new(Array.Empty<object>());
     public SelectList AccountOptions { get; set; } = new(Array.Empty<object>());
 

@@ -46,15 +46,23 @@ public class IndexModel : CustomerPageModel
     [BindProperty, Display(Name = "Category")]
     public int? CategoryId { get; set; }
 
-    [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
+    [BindProperty, DataType(DataType.Date), Display(Name = "Next or first payment date")]
     public DateTime? StartDate { get; set; } = DateTime.Today;
 
     public Account? Account { get; set; }
     public List<Statement> Statements { get; set; } = new();
     public List<Account> AccountChoices { get; set; } = new();
 
-    public SelectList TypeOptions => new(Enum.GetNames<StatementKind>());
-    public SelectList FrequencyOptions => new(Enum.GetNames<StatementFrequency>());
+    public List<SelectListItem> TypeOptions => StatementText.TypeOptions(StatementType);
+    public List<SelectListItem> FrequencyOptions => StatementText.FrequencyOptions(Frequency);
+
+    // The list is split in two, and each half has a monthly total, so the page answers
+    // "what comes in, what goes out, and what is left?" at a glance.
+    public List<Statement> MoneyIn => Statements.Where(Forecasting.IsIncome).OrderBy(s => s.Name).ToList();
+    public List<Statement> MoneyOut => Statements.Where(s => !Forecasting.IsIncome(s)).OrderBy(s => s.Name).ToList();
+    public decimal MonthlyIn => MoneyIn.Sum(StatementText.PerMonth);
+    public decimal MonthlyOut => MoneyOut.Sum(StatementText.PerMonth);
+    public decimal MonthlyNet => MonthlyIn - MonthlyOut;
     public SelectList CategoryOptions { get; set; } = new(Array.Empty<object>());
 
     public async Task<IActionResult> OnGetAsync()
