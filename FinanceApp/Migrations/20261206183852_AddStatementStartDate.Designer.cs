@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FinanceApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261206183353_AddStatementStartDate")]
+    [Migration("20261206183852_AddStatementStartDate")]
     partial class AddStatementStartDate
     {
         /// <inheritdoc />
@@ -82,7 +82,13 @@ namespace FinanceApp.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("AccountId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Balance")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("ContributionPercent")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("CustomerId")
@@ -100,6 +106,8 @@ namespace FinanceApp.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
 
                     b.HasIndex("CustomerId");
 
@@ -163,11 +171,18 @@ namespace FinanceApp.Migrations
 
             modelBuilder.Entity("FinanceApp.Models.Goal", b =>
                 {
+                    b.HasOne("FinanceApp.Models.Account", "Account")
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FinanceApp.Models.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Account");
 
                     b.Navigation("Customer");
                 });
