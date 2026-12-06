@@ -212,7 +212,7 @@ a.nav-user:focus {
 }
 
 /* Keep loose page forms to a readable width instead of stretching across the screen. */
-.app-main form[method="post"]:not(.d-inline):not(.m-0) {
+.app-main form[method="post"]:not(.d-inline):not(.m-0):not(.wide-form) {
   max-width: 40rem;
 }
 
