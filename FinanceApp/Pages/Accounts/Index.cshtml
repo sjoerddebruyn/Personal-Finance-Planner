@@ -98,13 +98,18 @@
                         <a asp-page="/Statements/Index"
                         asp-route-accountId="@a.Id">Statements</a>
                         |
+                        @if (FinanceApp.Services.Portfolio.CanHoldInvestments(a.AccountType))
+                        {
+                            <a asp-page="/Investments/Index">Holdings</a>
+                            <text>|</text>
+                        }
                         <a asp-page="/Accounts/Edit"
                         asp-route-id="@a.Id">Edit</a>
                         |
                         <form method="post" class="d-inline"
                               asp-page-handler="Delete"
                               asp-route-id="@a.Id"
-                              data-confirm="Delete @a.Name and all its statements?">
+                              data-confirm="Delete @a.Name and all its statements and holdings?">
                             <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
                         </form>
                     </td>
