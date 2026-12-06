@@ -54,7 +54,7 @@
                     @if (signedIn)
                     {
                         <div class="d-flex align-items-center gap-3">
-                            <span class="nav-user">@User.Identity!.Name</span>
+                            <a class="nav-user text-decoration-none" asp-page="/Auth/ChangePassword" title="Change password">@User.Identity!.Name</a>
                             <form method="post" asp-page="/Auth/Logout" class="m-0">
                                 <button type="submit" class="btn btn-sm btn-outline-sand">Sign out</button>
                             </form>

@@ -19,6 +19,16 @@ public class RegisterModel : PageModel
     [BindProperty, Required, EmailAddress]
     public string Email { get; set; } = "";
 
+    [BindProperty, Required, DataType(DataType.Password)]
+    [StringLength(Passwords.MaxLength, MinimumLength = Passwords.MinLength,
+        ErrorMessage = "Use at least {2} characters.")]
+    public string Password { get; set; } = "";
+
+    // [Compare] checks that both boxes match, so a typo doesn't lock you out of a new account.
+    [BindProperty, Required, DataType(DataType.Password), Display(Name = "Confirm password")]
+    [Compare(nameof(Password), ErrorMessage = "The passwords don't match.")]
+    public string ConfirmPassword { get; set; } = "";
+
     public IActionResult OnGet()
     {
         if (User.Identity?.IsAuthenticated == true) return RedirectToPage("/Dashboard/Index");
@@ -37,6 +47,7 @@ public class RegisterModel : PageModel
         }
 
         var customer = new Customer { Name = Name.Trim(), Email = email };
+        customer.PasswordHash = Passwords.Hash(customer, Password);
         _db.Customers.Add(customer);
         await _db.SaveChangesAsync();
 
