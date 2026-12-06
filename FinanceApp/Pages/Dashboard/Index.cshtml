@@ -4,8 +4,9 @@
     ViewData["Title"] = "Dashboard";
 }
 <div>
-    <h1>Dashboard</h1>
-    <p class="text-muted">Overview for @Model.Customer?.Name</p>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Dashboard",
+        $"Your finances at a glance, {Model.Customer?.Name}: what you own and owe, what comes in and goes out each month, and how your goals are doing. Open Accounts, Statements or Goals to change anything here.")' />
 
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-lg-3">

@@ -5,10 +5,13 @@
 }
 
 <div>
-    <h1>Goals</h1>
-    <p>Set money from your accounts aside for goals. A goal earmarks part of an account's balance,
-       so the goals on an account can never add up to more than what is in it. Give a goal a % of each paycheck
-       and the <a asp-page="/Forecast/Index">Forecast</a> shows when it will be reached.</p>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Goals",
+        "Goals let you set money aside for things you are saving towards, like a holiday or an emergency fund. A goal reserves part of an account balance, so the goals on an account can never add up to more than what is in it.",
+        "Add a goal with its target amount and the account the money is kept in.",
+        "Enter how much is already saved for it, and what share of each paycheck should go towards it.",
+        "When you get paid, enter the amount under Split a paycheck and pick the account it was paid into. Each goal takes its share.",
+        "The Accounts table shows how much of each balance is reserved and how much is still free. The Forecast shows when each goal will be reached.")' />
 
     @if (!string.IsNullOrEmpty(Model.Message))
     {
@@ -16,6 +19,7 @@
     }
 
     <h2 class="h4 mt-4">Accounts</h2>
+    <p class="text-muted small">How much of each account is reserved for goals, and how much is free to spend or save towards a new goal.</p>
     @if (!Model.GoalAccounts.Any())
     {
         <p>You have no checking, savings, investment or retirement accounts yet.

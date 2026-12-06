@@ -54,11 +54,14 @@
 </style>
 
 <div>
-    <h2>Forecast</h2>
-    <p>See how your balances move period by period, using each statement's pay dates and your accounts' interest rates.</p>
-    <p class="text-muted small">Every income statement counts as a paycheck. Goals with a % of each paycheck take their share
-       of it, and if a goal is kept in another account that share is moved there, just like splitting a paycheck on the
-       <a asp-page="/Goals/Index">Goals</a> page. The goals table shows the date each goal is expected to be reached.</p>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Forecast",
+        "See where your balances are heading. The forecast starts from today’s balances, adds and takes away each statement on its pay dates, adds interest at your accounts’ rates, and shows when each goal will be reached.",
+        "Pick one account, or All accounts to see your net worth too.",
+        "Choose how far ahead to look, for example 12 months.",
+        "Group by week for a close look, or by month for the bigger picture, then click Calculate.",
+        "Every income statement counts as a paycheck. Goals with a % of each paycheck take their share, and a goal kept in another account has its share moved there, just like splitting a paycheck on the Goals page.",
+        "If a number looks wrong, check the statements on that account: their amounts, how often they repeat and their dates.")' />
 
     <form method="post">
 

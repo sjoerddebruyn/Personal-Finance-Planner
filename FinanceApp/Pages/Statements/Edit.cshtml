@@ -2,12 +2,8 @@
 @model EditModel
 @{
     ViewData["Title"] = "Edit statement";
+    var currency = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
 }
-<div>
-    <h2>Edit statement</h2>
-    <form method="post">
-        <input type="hidden" asp-for="AccountId" />
-        <input type="hidden" asp-for="Id" />
 
         <div class="mb-3">
             <label asp-for="StatementType" class="form-label"></label>

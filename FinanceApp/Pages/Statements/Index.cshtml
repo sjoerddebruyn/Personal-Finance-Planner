@@ -1,14 +1,33 @@
 @page
+@using FinanceApp.Pages.Statements
 @model IndexModel
 @{
     ViewData["Title"] = "Statements";
+    var currency = System.Globalization.CultureInfo.CurrentCulture.NumberFormat.CurrencySymbol;
+
+    // The two halves of the list. A tuple per group keeps the table markup below written once.
+    var groups = new[]
+    {
+        (Title: "Money in", Items: Model.MoneyIn, Total: Model.MonthlyIn,
+         Empty: "No income yet. Add your paycheck or any other money paid into this account."),
+        (Title: "Money out", Items: Model.MoneyOut, Total: Model.MonthlyOut,
+         Empty: "No payments yet. Add your rent, bills and subscriptions paid from this account.")
+    };
 }
-<div>
-    <h2>Statements</h2>
-    <p>Enter your statements here, this includes any monthly rent or income</p>
-    <form method="get" class="row g-2 align-items-center mb-3">
-        <div class="col-auto"><label for="accountPicker" class="col-form-label fw-semibold">Account</label></div>
-        <div class="col-auto">
+
+<partial name="_PageIntro" model='new PageIntro(
+    "Statements",
+    "Statements are the money that flows in and out of an account: your paycheck, rent, bills and subscriptions. The forecast uses them to predict your future balances.",
+    "Pick the account the money is paid into or taken from.",
+    "Add each paycheck, bill or subscription once. Say how often it repeats and the date of the next payment, and it repeats on its own.",
+    "Add a one-off payment, like a tax refund or a holiday, as \"Happens once\".",
+    "Check the monthly totals to see what is left over, then open the Forecast to see where that takes you.")' />
+
+@* Account picker. It is a GET form: changing the dropdown reloads the page with ?accountId=… in the URL. *@
+<form method="get" class="card mb-4">
+    <div class="card-body d-flex flex-wrap align-items-end gap-3">
+        <div>
+            <label for="accountPicker" class="form-label mb-1">Account</label>
             <select id="accountPicker" name="accountId" class="form-select" onchange="this.form.submit()">
                 @foreach (var a in Model.AccountChoices)
                 {
@@ -16,12 +35,37 @@
                 }
             </select>
         </div>
-        <div class="col-auto text-muted">Balance @Model.Account?.Balance.ToString("C")</div>
-        <noscript><div class="col-auto"><button class="btn btn-outline-secondary">Show</button></div></noscript>
-    </form>
+        <noscript><button class="btn btn-outline-secondary">Show</button></noscript>
+        <div class="ms-sm-2">
+            <div class="text-muted small">Current balance</div>
+            <div class="fs-5 fw-semibold">@Model.Account?.Balance.ToString("C")</div>
+        </div>
+        <a asp-page="/Accounts/Index" class="ms-auto small">Manage accounts</a>
+    </div>
+</form>
 
-    <form method="post">
-        <input type="hidden" asp-for="AccountId" />
+@* Monthly summary: what comes in, what goes out, what is left. *@
+<div class="row g-3 mb-1">
+    <div class="col-sm-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Money in per month</div>
+            <div class="fs-4 fw-semibold">@Model.MonthlyIn.ToString("C")</div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Money out per month</div>
+            <div class="fs-4 fw-semibold">@Model.MonthlyOut.ToString("C")</div>
+        </div></div>
+    </div>
+    <div class="col-sm-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted small">Left over per month</div>
+            <div class="fs-4 fw-semibold @(Model.MonthlyNet < 0 ? "text-danger" : "")">@Model.MonthlyNet.ToString("C")</div>
+        </div></div>
+    </div>
+</div>
+<p class="text-muted small mb-4">Weekly, yearly and other payments are converted to an average month. One-time payments are left out of these totals, but the forecast still counts them on their date.</p>
 
         <div class="mb-3">
             <label asp-for="StatementType" class="form-label"></label>
@@ -70,8 +114,7 @@
             <div class="form-text" id="startDateHelp">Recurring payments repeat from this date, so the forecast knows which period each one lands in.</div>
             <span asp-validation-for="StartDate" class="text-danger"></span>
         </div>
-        <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add Statement</button>
-    </form>
+    </div>
 
     <table class="table mt-4">
         <thead>
@@ -103,10 +146,52 @@
                     </td>
                 </tr>
             }
-        </tbody>
-    </table>
-
-    <a asp-page="/Accounts/Index">Back to accounts</a>
+            <div class="table-responsive mb-4">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr><th>Name</th><th>Amount</th><th>How often</th><th>Date</th><th class="text-end">Per month</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in group.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-body-emphasis">@s.Name</div>
+                                    <div class="small text-muted">
+                                        @s.StatementType@(string.IsNullOrWhiteSpace(s.Description) ? "" : " · " + s.Description)
+                                    </div>
+                                </td>
+                                <td class="text-nowrap">@s.Balance.ToString("C")</td>
+                                <td class="text-nowrap">@StatementText.FrequencyLabel(s.Frequency)</td>
+                                <td class="text-nowrap">@(s.StartDate?.ToString("d MMM yyyy") ?? "Not set")</td>
+                                <td class="text-end text-nowrap">@(s.OneTime ? "–" : StatementText.PerMonth(s).ToString("C"))</td>
+                                <td class="text-nowrap text-end">
+                                    <a asp-page="/Statements/Edit"
+                                       asp-route-accountId="@Model.AccountId"
+                                       asp-route-id="@s.Id">Edit</a>
+                                    |
+                                    <form method="post" class="d-inline"
+                                          asp-page-handler="Delete"
+                                          asp-route-accountId="@Model.AccountId"
+                                          asp-route-id="@s.Id"
+                                          data-confirm="Delete the statement @s.Name?">
+                                        <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-light">
+                            <td colspan="4" class="fw-semibold">Total per month</td>
+                            <td class="text-end fw-semibold">@group.Total.ToString("C")</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        }
+    </div>
 </div>
 
 <script>

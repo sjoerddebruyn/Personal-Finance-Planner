@@ -1,0 +1,22 @@
+@model PageIntro
+@*
+    Shared page header. Usage, from any page:
+        <partial name="_PageIntro" model='new PageIntro("Title", "What this page is for.", "Step one", "Step two")' />
+    The steps sit in a <details> element: the browser folds and unfolds it on click, no JavaScript needed.
+*@
+<header class="page-header">
+    <h1>@Model.Title</h1>
+    <p class="page-lead">@Model.Lead</p>
+    @if (Model.Steps.Length > 0)
+    {
+        <details class="page-howto">
+            <summary>How this page works</summary>
+            <ol>
+                @foreach (var step in Model.Steps)
+                {
+                    <li>@step</li>
+                }
+            </ol>
+        </details>
+    }
+</header>

@@ -360,6 +360,79 @@ a.nav-user:focus {
 
 .feature-icon svg { width: 1.25rem; height: 1.25rem; }
 
+/* --------------------------------------------------------------------------
+   Page header (Pages/Shared/_PageIntro.cshtml): title, what the page is for,
+   and a fold-out "How this page works" list.
+   -------------------------------------------------------------------------- */
+
+.page-header {
+  margin-bottom: 1.75rem;
+}
+
+.page-header h1 {
+  margin-bottom: .35rem;
+}
+
+.page-lead {
+  font-size: 1.05rem;
+  max-width: 46rem;
+  margin-bottom: .75rem;
+}
+
+/* <details> is folded by default; clicking the <summary> opens it. */
+.page-howto {
+  max-width: 46rem;
+  background: var(--fa-surface);
+  border: 1px solid var(--fa-border);
+  border-left: 3px solid var(--fa-sand);
+  border-radius: var(--bs-border-radius);
+  padding: .6rem 1rem;
+}
+
+.page-howto summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--fa-charcoal);
+}
+
+.page-howto summary::marker { color: var(--fa-taupe); }
+
+.page-howto ol {
+  margin: .6rem 0 .2rem;
+  padding-left: 1.25rem;
+}
+
+.page-howto li + li { margin-top: .3rem; }
+
+/* Forms split into short, labelled sections (e.g. "What is it?", "How much, and when?"). */
+.form-section + .form-section {
+  border-top: 1px solid var(--fa-border);
+  padding-top: 1rem;
+  margin-top: .25rem;
+}
+
+.form-section legend {
+  font-size: .8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--fa-taupe);
+  margin-bottom: .75rem;
+}
+
+.input-group-text {
+  background-color: var(--fa-sand-soft);
+  border-color: var(--bs-border-color);
+  color: var(--fa-charcoal);
+}
+
+/* The "Repeats / Happens once" toggle: the chosen side fills charcoal. */
+.btn-check:checked + .btn-outline-secondary {
+  background-color: var(--fa-charcoal);
+  border-color: var(--fa-charcoal);
+  color: var(--fa-cream);
+}
+
 /* ==========================================================================
    Investments
    ========================================================================== */
