@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FinanceApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261206201446_AddCategoriesAndBudgets")]
+    [Migration("20261206201555_AddCategoriesAndBudgets")]
     partial class AddCategoriesAndBudgets
     {
         /// <inheritdoc />
@@ -95,6 +95,9 @@ namespace FinanceApp.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PasswordHash")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
