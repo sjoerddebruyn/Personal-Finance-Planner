@@ -42,12 +42,18 @@
             </select>
             <span asp-validation-for="Frequency" class="text-danger"></span>
         </div>
+        <div class="mb-3">
+            <label asp-for="StartDate" class="form-label" id="startDateLabel"></label>
+            <input asp-for="StartDate" class="form-control" />
+            <div class="form-text" id="startDateHelp">Recurring payments repeat from this date, so the forecast knows which period each one lands in.</div>
+            <span asp-validation-for="StartDate" class="text-danger"></span>
+        </div>
         <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add Statement</button>
     </form>
 
     <table class="table mt-4">
         <thead>
-            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th></tr>
+            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th></tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Statements)
@@ -58,6 +64,7 @@
                     <td>@s.Description</td>
                     <td>@s.Balance.ToString("C")</td>
                     <td>@s.Frequency</td>
+                    <td>@(s.StartDate?.ToString("d") ?? "Not set")</td>
                 </tr>
             }
         </tbody>
@@ -71,6 +78,8 @@
     const group = document.getElementById("frequencyGroup");
     function toggleFrequency() {
         group.style.display = oneTime.checked ? "none" : "";
+        document.getElementById("startDateLabel").textContent = oneTime.checked ? "Date" : "First pay date";
+        document.getElementById("startDateHelp").style.display = oneTime.checked ? "none" : "";
     }
     oneTime.addEventListener("change", toggleFrequency);
     toggleFrequency();

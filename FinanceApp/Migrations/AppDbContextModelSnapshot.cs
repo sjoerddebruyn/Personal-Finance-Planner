@@ -133,6 +133,9 @@ namespace FinanceApp.Migrations
                     b.Property<bool>("OneTime")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("StatementType")
                         .IsRequired()
                         .HasColumnType("TEXT");

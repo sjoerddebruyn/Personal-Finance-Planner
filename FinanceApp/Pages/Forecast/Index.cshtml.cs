@@ -5,14 +5,15 @@ using FinanceApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using System;
 
 namespace FinanceApp.Pages.Forecast;
 
-public record ForecastRow(string Account, decimal Start, decimal Change, decimal End);
+public record ChartSeries(string Name, IReadOnlyList<decimal> Values);
 
 public class IndexModel : PageModel
 {
+    private const int MaxYears = 50;
+
     private readonly AppDbContext _db;
     public IndexModel(AppDbContext db)
     {
@@ -27,13 +28,21 @@ public class IndexModel : PageModel
     public int? AccountId { get; set; }
 
     [BindProperty, Range(1, 1000)]
-    public int Duration { get; set; } = 1;
+    public int Duration { get; set; } = 12;
 
     [BindProperty]
     public TimeUnit Unit { get; set; } = TimeUnit.Months;
 
+    [BindProperty, Display(Name = "Group by")]
+    public ForecastPeriod Period { get; set; } = ForecastPeriod.Monthly;
+
     public List<Account> Accounts { get; set; } = new();
-    public List<ForecastRow> Results { get; set; } = new();
+    public List<TimelinePeriod> Timeline { get; set; } = new();
+    public DateOnly StartDate { get; set; }
+
+    // Chart data: x labels are the period end dates, first series is net worth when there is more than one account.
+    public List<string> ChartLabels { get; set; } = new();
+    public List<ChartSeries> ChartSeries { get; set; } = new();
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -48,6 +57,13 @@ public class IndexModel : PageModel
         if (CustomerId == 0) return RedirectToPage("/Index");
 
         await LoadAccountsAsync();
+
+        StartDate = DateOnly.FromDateTime(DateTime.Today);
+        var end = Forecasting.EndDate(StartDate, Math.Max(Duration, 1), Unit);
+        if (end > StartDate.AddYears(MaxYears))
+        {
+            ModelState.AddModelError(nameof(Duration), $"Forecasts can run at most {MaxYears} years.");
+        }
         if (!ModelState.IsValid) return Page();
 
         var selected = AccountId is null
@@ -59,18 +75,32 @@ public class IndexModel : PageModel
             .Where(s => ids.Contains(s.AccountId))
             .ToListAsync();
 
-        decimal months = Forecasting.ToMonths(Duration, Unit);
-        double years = Forecasting.ToYears(Duration, Unit);
+        Timeline = Forecasting.BuildTimeline(selected, statements, StartDate, end, Period);
+        BuildChart(selected);
+
+        return Page();
+    }
+
+    private void BuildChart(List<Account> selected)
+    {
+        if (Timeline.Count == 0) return;
+
+        // Start the chart at today's balances so the first point is where you are now.
+        ChartLabels.Add(StartDate.ToString("d MMM yyyy"));
+        ChartLabels.AddRange(Timeline.Select(p => p.End.ToString("d MMM yyyy")));
+
+        if (selected.Count > 1)
+        {
+            var start = selected.Sum(a => Forecasting.IsLiability(a) ? -a.Balance : a.Balance);
+            ChartSeries.Add(new ChartSeries("Net worth", Timeline.Select(p => p.NetWorth).Prepend(start).ToList()));
+        }
 
         foreach (var a in selected)
         {
-            var change = Forecasting.NetChange(a, statements.Where(s => s.AccountId == a.Id), months);
-            // issue with rate is it does not take into account when rate is paid and applied
-            // clean up this statement
-            Results.Add(new ForecastRow(a.AccountType, a.Balance, change, ((a.Balance + change)*(decimal)Math.Pow((double)((a.Rate/100) + 1), years))));
+            var values = Timeline.Select(p => p.Accounts.First(r => r.AccountId == a.Id).Closing).Prepend(a.Balance).ToList();
+            var name = Forecasting.DisplayName(a) + (Forecasting.IsLiability(a) ? " (owed)" : "");
+            ChartSeries.Add(new ChartSeries(name, values));
         }
-
-        return Page();
     }
 
     private async Task LoadAccountsAsync()

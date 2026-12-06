@@ -1,58 +1,207 @@
 @page
 @using FinanceApp.Models
+@using FinanceApp.Services
+@using System.Globalization
 @model IndexModel
+@{
+    // Chart geometry (SVG user units; the SVG scales to its container width).
+    const double W = 820, H = 340, ML = 84, MR = 200, MT = 16, MB = 40;
+    double plotW = W - ML - MR, plotH = H - MT - MB;
+
+    var series = Model.ChartSeries.Take(8).ToList();
+    int n = Model.ChartLabels.Count;
+
+    decimal min = 0, max = 0;
+    foreach (var s in series) { min = Math.Min(min, s.Values.Min()); max = Math.Max(max, s.Values.Max()); }
+    if (max == min) max = min + 100;
+
+    // Round the axis to a "nice" step so gridlines land on readable amounts.
+    double rawStep = (double)(max - min) / 5;
+    double mag = Math.Pow(10, Math.Floor(Math.Log10(rawStep)));
+    double step = new[] { 1, 2, 2.5, 5, 10 }.Select(m => m * mag).First(s => s >= rawStep);
+    double yMin = Math.Floor((double)min / step) * step, yMax = Math.Ceiling((double)max / step) * step;
+
+    double X(int i) => ML + (n <= 1 ? 0 : plotW * i / (n - 1));
+    double Y(decimal v) => MT + plotH * (yMax - (double)v) / (yMax - yMin);
+    string Short(string name) => name.Length > 18 ? name[..17] + "…" : name;
+    string F(double d) => d.ToString("0.#", CultureInfo.InvariantCulture);
+
+    int labelEvery = Math.Max(1, (int)Math.Ceiling((n - 1) / 6.0));
+
+    var chartJson = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        labels = Model.ChartLabels,
+        series = series.Select(s => new { name = s.Name, values = s.Values.Select(v => v.ToString("C")) })
+    });
+}
+<style>
+    .viz-root {
+        --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --grid: #e6e6e6;
+        --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+        --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+        position: relative; background: var(--surface-1); color: var(--text-primary);
+    }
+    .viz-root svg { width: 100%; height: auto; display: block; }
+    .viz-root text { font-size: 12px; fill: var(--text-secondary); }
+    .viz-root .label { fill: var(--text-primary); }
+    .viz-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; margin-bottom: 6px; }
+    .viz-legend span::before { content: ""; display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--c); vertical-align: middle; margin-right: 6px; }
+    .viz-tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--grid); border-radius: 6px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.12); padding: 6px 10px; font-size: 13px; display: none; white-space: nowrap; }
+    .viz-tip .tip-row::before { content: ""; display: inline-block; width: 12px; border-top: 2px solid var(--c); vertical-align: middle; margin-right: 6px; }
+    .viz-tip .tip-row b { float: right; margin-left: 16px; font-weight: 600; }
+</style>
+
 <div>
     <h2>Forecast</h2>
-    <p>Choose a time frame to estimate ending balances from your statements.</p>
+    <p>See how your balances move period by period, using each statement's pay dates and your accounts' interest rates.</p>
 
     <form method="post">
         <input type="hidden" asp-for="CustomerId" />
 
-        <div class="mb-3">
-            <label asp-for="AccountId" class="form-label">Account</label>
-            <select asp-for="AccountId" class="form-select"
-                    asp-items="@(new SelectList(Model.Accounts, "Id", "AccountType"))">
-                <option value="">All accounts</option>
-            </select>
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <label asp-for="AccountId" class="form-label">Account</label>
+                <select asp-for="AccountId" class="form-select"
+                        asp-items="@(new SelectList(Model.Accounts.Select(a => new { a.Id, Name = Forecasting.DisplayName(a) }), "Id", "Name"))">
+                    <option value="">All accounts</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Duration" class="form-label"></label>
+                <input asp-for="Duration" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Unit" class="form-label"></label>
+                <select asp-for="Unit" class="form-select" asp-items="Html.GetEnumSelectList<TimeUnit>()"></select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Period" class="form-label"></label>
+                <select asp-for="Period" class="form-select" asp-items="Html.GetEnumSelectList<ForecastPeriod>()"></select>
+            </div>
         </div>
-        <div class="mb-3">
-            <label asp-for="Duration" class="form-label"></label>
-            <input asp-for="Duration" class="form-control" />
-            <span asp-validation-for="Duration" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Unit" class="form-label"></label>
-            <select asp-for="Unit" class="form-select" asp-items="Html.GetEnumSelectList<TimeUnit>()"></select>
-        </div>
+        <span asp-validation-for="Duration" class="text-danger d-block mb-2"></span>
         <button type="submit" asp-page-handler="Calculate" class="btn btn-primary">Calculate</button>
     </form>
 
-    @if (Model.Results.Any())
+    @if (Model.Timeline.Any())
     {
-        <table class="table mt-4">
-            <thead>
-                <tr><th>Account</th><th>Starting</th><th>Change</th><th>Ending</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var r in Model.Results)
+        var last = Model.Timeline[^1];
+        <h4 class="mt-4">@(series.Count > 1 && series[0].Name == "Net worth" ? "Net worth and balances" : series[0].Name), @Model.StartDate.ToString("d MMM yyyy") to @last.End.ToString("d MMM yyyy")</h4>
+
+        <div class="viz-root mt-2" id="forecastChart">
+            @if (series.Count > 1)
+            {
+                <div class="viz-legend">
+                    @for (int s = 0; s < series.Count; s++)
+                    {
+                        <span style="--c: var(--series-@(s + 1))">@series[s].Name</span>
+                    }
+                </div>
+            }
+            <svg viewBox="0 0 @F(W) @F(H)" role="img" aria-label="Forecast balances over time; the table below lists every value.">
+                @for (double t = yMin; t <= yMax + step / 2; t += step)
                 {
-                    <tr>
-                        <td>@r.Account</td>
-                        <td>@r.Start.ToString("C")</td>
-                        <td>@r.Change.ToString("C")</td>
-                        <td>@r.End.ToString("C")</td>
-                    </tr>
+                    var y = Y((decimal)t);
+                    <line x1="@F(ML)" x2="@F(ML + plotW)" y1="@F(y)" y2="@F(y)" stroke="@(Math.Abs(t) < step / 2 ? "#b3b3b3" : "var(--grid)")" stroke-width="1" />
+                    @:<text x="@F(ML - 8)" y="@F(y + 4)" text-anchor="end">@(((decimal)t).ToString("C0"))</text>
                 }
-            </tbody>
-            <tfoot>
-                <tr>
-                    <th>Total</th>
-                    <th>@Model.Results.Sum(r => r.Start).ToString("C")</th>
-                    <th>@Model.Results.Sum(r => r.Change).ToString("C")</th>
-                    <th>@Model.Results.Sum(r => r.End).ToString("C")</th>
-                </tr>
-            </tfoot>
-        </table>
+                @for (int i = 0; i < n; i += labelEvery)
+                {
+                    @:<text x="@F(X(i))" y="@F(H - MB + 20)" text-anchor="middle">@Model.ChartLabels[i]</text>
+                }
+                @for (int s = 0; s < series.Count; s++)
+                {
+                    var pts = string.Join(" ", series[s].Values.Select((v, i) => $"{F(X(i))},{F(Y(v))}"));
+                    <polyline points="@pts" fill="none" stroke="var(--series-@(s + 1))" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+                }
+                @if (series.Count <= 4)
+                {
+                    // Direct labels at the line ends, nudged apart so they don't overlap.
+                    var ends = series.Select((s, idx) => (idx, y: Y(s.Values[^1]))).OrderBy(e => e.y).ToList();
+                    double prev = double.MinValue;
+                    foreach (var e in ends)
+                    {
+                        double y = Math.Max(e.y, prev + 15); prev = y;
+                        @:<text class="label" x="@F(ML + plotW + 8)" y="@F(y + 4)">@series[e.idx].Values[^1].ToString("C0") @(series.Count > 1 ? Short(series[e.idx].Name) : "")</text>
+                    }
+                }
+                <line id="crosshair" y1="@F(MT)" y2="@F(MT + plotH)" stroke="#999" stroke-width="1" visibility="hidden" />
+                <rect id="hit" x="@F(ML)" y="@F(MT)" width="@F(plotW)" height="@F(plotH)" fill="transparent" />
+            </svg>
+            <div class="viz-tip" id="forecastTip"></div>
+        </div>
+        @if (Model.ChartSeries.Count > series.Count)
+        {
+            <p class="text-muted small">The chart shows the first @series.Count series; the table lists every account.</p>
+        }
+
+        <div class="table-responsive mt-4">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr><th>Period</th><th>Account</th><th class="text-end">Opening</th><th class="text-end">Income</th><th class="text-end">Expenses</th><th class="text-end">Interest</th><th class="text-end">Closing</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Timeline)
+                    {
+                        var label = p.Start == p.End ? p.Start.ToString("d MMM yyyy") : $"{p.Start:d MMM} – {p.End:d MMM yyyy}";
+                        for (int i = 0; i < p.Accounts.Count; i++)
+                        {
+                            var r = p.Accounts[i];
+                            <tr>
+                                @if (i == 0)
+                                {
+                                    <td rowspan="@(p.Accounts.Count + (p.Accounts.Count > 1 ? 1 : 0))" class="text-nowrap">@label</td>
+                                }
+                                <td>@r.Account@(r.IsLiability ? " (owed)" : "")</td>
+                                <td class="text-end">@r.Opening.ToString("C")</td>
+                                <td class="text-end">@r.Income.ToString("C")</td>
+                                <td class="text-end">@r.Expenses.ToString("C")</td>
+                                <td class="text-end">@r.Interest.ToString("C")</td>
+                                <td class="text-end">@r.Closing.ToString("C")</td>
+                            </tr>
+                        }
+                        if (p.Accounts.Count > 1)
+                        {
+                            <tr class="table-light fw-semibold">
+                                <td>Net worth</td><td></td>
+                                <td class="text-end">@p.Income.ToString("C")</td>
+                                <td class="text-end">@p.Expenses.ToString("C")</td>
+                                <td></td>
+                                <td class="text-end">@p.NetWorth.ToString("C")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <script>
+            (() => {
+                const data = @Html.Raw(chartJson);
+                const root = document.getElementById("forecastChart");
+                const svg = root.querySelector("svg"), hit = svg.querySelector("#hit"), cross = svg.querySelector("#crosshair");
+                const tip = document.getElementById("forecastTip");
+                const n = data.labels.length, ml = @F(ML), pw = @F(plotW), w = @F(W);
+                const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+                function move(ev) {
+                    const box = svg.getBoundingClientRect(), scale = box.width / w;
+                    const x = (ev.clientX - box.left) / scale;
+                    const i = n <= 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((x - ml) / pw * (n - 1))));
+                    const cx = ml + (n <= 1 ? 0 : pw * i / (n - 1));
+                    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+                    tip.innerHTML = `<div class="mb-1"><strong>${esc(data.labels[i])}</strong></div>` +
+                        data.series.map((s, k) => `<div class="tip-row" style="--c: var(--series-${k + 1})">${esc(s.name)} <b>${esc(s.values[i])}</b></div>`).join("");
+                    tip.style.display = "block";
+                    const rootBox = root.getBoundingClientRect();
+                    const left = box.left - rootBox.left + cx * scale;
+                    tip.style.left = (left + tip.offsetWidth + 16 > root.clientWidth ? left - tip.offsetWidth - 12 : left + 12) + "px";
+                    tip.style.top = (box.top - rootBox.top + 20) + "px";
+                }
+                hit.addEventListener("pointermove", move);
+                hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+            })();
+        </script>
     }
 
     <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
