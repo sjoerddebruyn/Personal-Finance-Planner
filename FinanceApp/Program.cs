@@ -1,5 +1,6 @@
 using FinanceApp.Data;
 using FinanceApp.Services;
+using FinanceApp.Services.MarketData;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,7 +53,25 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Statements");
     options.Conventions.AuthorizeFolder("/Goals");
     options.Conventions.AuthorizeFolder("/Forecast");
+    options.Conventions.AuthorizeFolder("/Investments");
 });
+
+// 3. Market data (live stock prices).
+//    - Options: binds the "MarketData" config section to MarketDataOptions. The API key comes from
+//      user-secrets in development (or an environment variable MarketData__FinnhubApiKey), never
+//      from a committed file. Without a key the app still works and prices are entered by hand.
+//    - AddHttpClient registers FinnhubQuoteProvider as the IStockQuoteProvider and gives it an
+//      HttpClient already pointed at Finnhub with a short timeout.
+//    - StockQuoteService adds caching on top and is what the pages ask for.
+builder.Services.Configure<MarketDataOptions>(builder.Configuration.GetSection(MarketDataOptions.Section));
+builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient<IStockQuoteProvider, FinnhubQuoteProvider>((services, client) =>
+{
+    var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<MarketDataOptions>>().Value;
+    client.BaseAddress = new Uri(options.FinnhubBaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(8);
+});
+builder.Services.AddScoped<StockQuoteService>();
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 

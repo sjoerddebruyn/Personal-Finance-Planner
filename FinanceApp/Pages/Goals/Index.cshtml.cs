@@ -21,6 +21,10 @@ public class IndexModel : CustomerPageModel
     [BindProperty]
     public decimal? Paycheck { get; set; }
 
+    // Account the paycheck is paid into. null means it is already counted in your balances (only set money aside).
+    [BindProperty]
+    public int? DepositAccountId { get; set; }
+
     [TempData]
     public string? Message { get; set; }
 
@@ -33,10 +37,12 @@ public class IndexModel : CustomerPageModel
     public decimal Available(Account a) => GoalAllocation.Available(a, Goals);
     public decimal TotalPercent => Goals.Sum(g => g.ContributionPercent);
     public SelectList AccountOptions => GoalInput.AccountOptions(Accounts, Goals);
+    public SelectList DepositOptions => new(GoalAccounts.Select(a => new { a.Id, Name = Forecasting.DisplayName(a) }), "Id", "Name", DepositAccountId);
 
     public async Task<IActionResult> OnGetAsync()
     {
         if (!await LoadAsync()) return RedirectToPage("/Accounts/Index");
+        SuggestDepositAccount();
         return Page();
     }
 
@@ -45,6 +51,7 @@ public class IndexModel : CustomerPageModel
         if (!await LoadAsync()) return RedirectToPage("/Accounts/Index");
 
         ModelState.Remove(nameof(Paycheck));
+        SuggestDepositAccount();
         Input.Validate(ModelState, nameof(Input), Accounts, Goals);
         if (!ModelState.IsValid) return Page();
 
@@ -85,15 +92,34 @@ public class IndexModel : CustomerPageModel
             return Page();
         }
 
-        var result = GoalAllocation.SplitPaycheck(Paycheck.Value, Goals, Accounts);
+        Account? deposit = null;
+        if (DepositAccountId != null)
+        {
+            deposit = GoalAccounts.FirstOrDefault(a => a.Id == DepositAccountId);
+            if (deposit == null)
+            {
+                ModelState.AddModelError(nameof(DepositAccountId), "Choose one of your accounts.");
+                return Page();
+            }
+        }
+
+        // Accounts and goals were loaded with tracking, so the changes SplitPaycheck makes to them are saved here.
+        var result = GoalAllocation.SplitPaycheck(Paycheck.Value, Goals, Accounts, deposit);
         await _db.SaveChangesAsync();
 
         var parts = result.Shares.Select(s => s.Added < s.Requested
             ? $"{s.Goal.Name} +{s.Added:C} (of {s.Requested:C}: {(s.Goal.Balance >= s.Goal.GoalVal ? "goal reached" : "not enough free in the account")})"
             : $"{s.Goal.Name} +{s.Added:C}");
-        Message = $"Split {Paycheck.Value:C}: {string.Join("; ", parts)}. Not assigned to a goal: {result.Unassigned:C}.";
+        var deposited = deposit == null ? "" :
+            $"Paid {Paycheck.Value:C} into {Forecasting.DisplayName(deposit)}" +
+            (result.Moved > 0 ? $" and moved {result.Moved:C} of it to your goals' accounts. " : ". ");
+        Message = $"{deposited}Split {Paycheck.Value:C}: {string.Join("; ", parts)}. Not assigned to a goal: {result.Unassigned:C}.";
         return RedirectToPage();
     }
+
+    // Paychecks usually land in a checking account, so suggest that one in the split form.
+    private void SuggestDepositAccount() =>
+        DepositAccountId = (GoalAccounts.FirstOrDefault(a => a.AccountType == "Checking") ?? GoalAccounts.FirstOrDefault())?.Id;
 
     // Loads the customer with their accounts and goals. Goals are tracked so a paycheck split can save them.
     private async Task<bool> LoadAsync()
