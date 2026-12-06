@@ -40,6 +40,9 @@ public class EditModel : CustomerPageModel
     [BindProperty]
     public string? Frequency { get; set; }
 
+    [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
+    public DateTime? StartDate { get; set; }
+
     [BindProperty, Display(Name = "Account")]
     public int NewAccountId { get; set; }
 
@@ -58,6 +61,7 @@ public class EditModel : CustomerPageModel
         Balance = statement.Balance;
         OneTime = statement.OneTime;
         Frequency = statement.OneTime ? null : statement.Frequency;
+        StartDate = statement.StartDate;
         NewAccountId = statement.AccountId;
         await LoadAccountsAsync();
         return Page();
@@ -92,6 +96,7 @@ public class EditModel : CustomerPageModel
         statement.Balance = Balance;
         statement.OneTime = OneTime;
         statement.Frequency = OneTime ? "Once" : Frequency!;
+        statement.StartDate = StartDate?.Date;
         statement.AccountId = NewAccountId;
         await _db.SaveChangesAsync();
 

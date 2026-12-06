@@ -67,7 +67,7 @@
 
     <table class="table mt-4">
         <thead>
-            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th></th></tr>
+            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var s in Model.Statements)
@@ -78,6 +78,7 @@
                     <td>@s.Description</td>
                     <td>@s.Balance.ToString("C")</td>
                     <td>@s.Frequency</td>
+                    <td>@(s.StartDate?.ToString("d") ?? "Not set")</td>
                     <td class="text-nowrap">
                         <a asp-page="/Statements/Edit"
                            asp-route-accountId="@Model.AccountId"
