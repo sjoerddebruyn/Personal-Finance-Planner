@@ -48,6 +48,12 @@
             </select>
             <span asp-validation-for="Frequency" class="text-danger"></span>
         </div>
+        <div class="mb-3">
+            <label asp-for="StartDate" class="form-label" id="startDateLabel"></label>
+            <input asp-for="StartDate" class="form-control" />
+            <div class="form-text" id="startDateHelp">Recurring payments repeat from this date, so the forecast knows which period each one lands in.</div>
+            <span asp-validation-for="StartDate" class="text-danger"></span>
+        </div>
         <button type="submit" class="btn btn-primary">Save changes</button>
         <a asp-page="/Statements/Index" asp-route-customerId="@Model.CustomerId" asp-route-accountId="@Model.AccountId" class="btn btn-secondary">Cancel</a>
     </form>
@@ -58,6 +64,8 @@
     const group = document.getElementById("frequencyGroup");
     function toggleFrequency() {
         group.style.display = oneTime.checked ? "none" : "";
+        document.getElementById("startDateLabel").textContent = oneTime.checked ? "Date" : "First pay date";
+        document.getElementById("startDateHelp").style.display = oneTime.checked ? "none" : "";
     }
     oneTime.addEventListener("change", toggleFrequency);
     toggleFrequency();
