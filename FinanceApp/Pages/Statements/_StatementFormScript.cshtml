@@ -23,5 +23,14 @@
         once.addEventListener("change", update);
         repeats.addEventListener("change", update);
         update();
+
+        // Income has no spending category, so the category picker hides when "Income" is chosen.
+        const type = document.getElementById("StatementType");
+        const category = document.getElementById("categoryGroup");
+        function toggleCategory() {
+            category.style.display = type.value === "Income" ? "none" : "";
+        }
+        type.addEventListener("change", toggleCategory);
+        toggleCategory();
     })();
 </script>
