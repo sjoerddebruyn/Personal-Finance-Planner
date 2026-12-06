@@ -1,0 +1,279 @@
+@page
+@model IndexModel
+@using FinanceApp.Services
+@{
+    ViewData["Title"] = "Investments";
+
+    // Small helpers so every number is coloured and signed the same way.
+    string Tone(decimal v) => v > 0 ? "gain-up" : v < 0 ? "gain-down" : "";
+    // "+$12.00" / "-$12.00", whatever the culture's usual style for negatives is.
+    string Signed(decimal v) => (v > 0 ? "+" : v < 0 ? "-" : "") + Math.Abs(v).ToString("C");
+    string SignedPct(decimal v) => (v > 0 ? "+" : "") + v.ToString("0.00") + "%";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="mb-0">Investments</h1>
+    <div class="d-flex align-items-center gap-2">
+        <span class="price-status @(Model.LivePrices ? "on" : "")">
+            <span class="dot"></span>@(Model.LivePrices ? "Live prices on" : "Live prices off")
+        </span>
+        @if (Model.LivePrices)
+        {
+            <form method="post" asp-page-handler="Refresh" class="m-0">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Refresh prices</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="page-intro mb-4">
+    <p>Track what you own inside your <strong>investment</strong> and <strong>retirement</strong> accounts. Add each stock or fund
+       with how many shares you have and what you paid per share on average (your broker shows this as "average cost").
+       The app then works out what each position is worth today and how much you are up or down.</p>
+    <p>An account's balance becomes <em>cash + the value of its holdings</em>, and that balance feeds your net worth, goals and forecast.
+       @if (Model.LivePrices)
+       {
+           <text>Prices come from Finnhub (US stocks and ETFs) and refresh every few minutes.</text>
+       }
+       else
+       {
+           <text>Live prices are off because no market data key is set up, so type the current price when you add or edit a holding.</text>
+       }
+    </p>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="alert alert-info">@Model.Message</div>
+}
+
+@if (!Model.Accounts.Any())
+{
+    <div class="card mb-4">
+        <div class="card-body">
+            <p class="mb-0">You don't have an investment or retirement account yet.
+               <a asp-page="/Accounts/Index">Add one on the Accounts page</a> (type <em>Investment</em> or <em>Retirement</em>), then come back here to add what's in it.</p>
+        </div>
+    </div>
+}
+else
+{
+    @* ---- Totals ---- *@
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Holdings value</div>
+                <div class="fs-3 fw-semibold">@Model.TotalValue.ToString("C")</div>
+                <div class="small text-muted">Plus @Model.TotalCash.ToString("C") cash</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Total paid</div>
+                <div class="fs-3 fw-semibold">@Model.TotalCost.ToString("C")</div>
+                <div class="small text-muted">Shares x average cost</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Total gain / loss</div>
+                <div class="fs-3 fw-semibold @Tone(Model.TotalGain)">@Signed(Model.TotalGain)</div>
+                <div class="small @Tone(Model.TotalGain)">@SignedPct(Portfolio.Percent(Model.TotalGain, Model.TotalCost))</div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Today</div>
+                @if (Model.TotalDayChange is decimal today)
+                {
+                    <div class="fs-3 fw-semibold @Tone(today)">@Signed(today)</div>
+                    <div class="small text-muted">Since yesterday's close</div>
+                }
+                else
+                {
+                    <div class="fs-3 fw-semibold text-muted">—</div>
+                    <div class="small text-muted">Needs live prices</div>
+                }
+            </div></div>
+        </div>
+    </div>
+
+    @* ---- One card per account ---- *@
+    @foreach (var acc in Model.Accounts)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+                    <h2 class="h5 mb-0">@acc.Account.Name <span class="text-muted small fw-normal">@acc.Account.AccountType</span></h2>
+                    <div>Balance <strong>@acc.Account.Balance.ToString("C")</strong></div>
+                </div>
+
+                @if (!acc.Holdings.Any())
+                {
+                    <p class="text-muted small mb-0">No holdings yet. Use <em>Add a holding</em> below. Until then this account keeps the balance you typed on the Accounts page.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-2">
+                            <thead>
+                                <tr>
+                                    <th>Ticker</th>
+                                    <th class="text-end">Shares</th>
+                                    <th class="text-end">Avg cost</th>
+                                    <th class="text-end">Price</th>
+                                    <th class="text-end">Value</th>
+                                    <th class="text-end">Gain / loss</th>
+                                    <th class="text-end">Today</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var h in acc.Holdings)
+                                {
+                                    var gain = Portfolio.Gain(h);
+                                    var day = Portfolio.DayChange(h);
+                                    <tr>
+                                        <td class="ticker">@h.Symbol</td>
+                                        <td class="text-end">@h.Quantity.ToString("0.######")</td>
+                                        <td class="text-end">@h.AverageCost.ToString("C")</td>
+                                        <td class="text-end">
+                                            @if (h.LastPrice is decimal p)
+                                            {
+                                                @p.ToString("C")
+                                                <div class="small text-muted" title="When this price was last updated">@h.PriceUpdatedAt?.ToLocalTime().ToString("MMM d, HH:mm")</div>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted" title="No price yet, so the value uses what you paid">no price</span>
+                                            }
+                                        </td>
+                                        <td class="text-end">@Portfolio.MarketValue(h).ToString("C")</td>
+                                        <td class="text-end @Tone(gain)">@Signed(gain)<div class="small">@SignedPct(Portfolio.GainPercent(h))</div></td>
+                                        <td class="text-end @(day is decimal d ? Tone(d) : "text-muted")">@(day is decimal d2 ? Signed(d2) : "—")</td>
+                                        <td class="text-nowrap text-end">
+                                            <a asp-page="/Investments/Edit" asp-route-id="@h.Id">Edit</a>
+                                            |
+                                            <form method="post" class="d-inline" asp-page-handler="DeleteHolding" asp-route-id="@h.Id"
+                                                  data-confirm="Remove @h.Symbol from @acc.Account.Name?">
+                                                <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Remove</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-semibold">
+                                    <td colspan="4">Holdings total</td>
+                                    <td class="text-end">@acc.MarketValue.ToString("C")</td>
+                                    <td class="text-end @Tone(acc.Gain)">@Signed(acc.Gain)</td>
+                                    <td colspan="2"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <form method="post" asp-page-handler="SetCash" asp-route-accountId="@acc.Account.Id" class="m-0 cash-form d-flex flex-wrap align-items-center gap-2">
+                        <label for="cash-@acc.Account.Id" class="small mb-0">Cash not invested</label>
+                        <input id="cash-@acc.Account.Id" name="cash" type="number" step="0.01" min="0" value="@acc.Account.Cash.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Save</button>
+                        <span class="small text-muted">Money sitting in the account that isn't in a stock or fund.</span>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+
+    @* ---- Add form ---- *@
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-1">Add a holding</h2>
+            <p class="small text-muted mb-3">Already own this ticker in that account? Adding it again counts as buying more: the shares are added and the average cost is recalculated.</p>
+            <form method="post" asp-page-handler="AddHolding" class="row g-3 m-0">
+                <div class="col-md-4">
+                    <label asp-for="NewHolding.AccountId" class="form-label"></label>
+                    <select asp-for="NewHolding.AccountId" asp-items="Model.AccountOptions" class="form-select">
+                        <option value="">Choose an account</option>
+                    </select>
+                    <span asp-validation-for="NewHolding.AccountId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewHolding.Symbol" class="form-label"></label>
+                    <input asp-for="NewHolding.Symbol" class="form-control text-uppercase" placeholder="e.g. VTI" />
+                    <span asp-validation-for="NewHolding.Symbol" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewHolding.Quantity" class="form-label"></label>
+                    <input asp-for="NewHolding.Quantity" class="form-control" step="any" placeholder="e.g. 10" />
+                    <span asp-validation-for="NewHolding.Quantity" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewHolding.AverageCost" class="form-label"></label>
+                    <input asp-for="NewHolding.AverageCost" class="form-control" step="0.01" placeholder="e.g. 215.40" />
+                    <span asp-validation-for="NewHolding.AverageCost" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NewHolding.ManualPrice" class="form-label"></label>
+                    <input asp-for="NewHolding.ManualPrice" class="form-control" step="0.01" placeholder="@(Model.LivePrices ? "Filled in for you" : "e.g. 230.10")" />
+                    <div class="form-text">@(Model.LivePrices ? "Leave empty: the live price is used." : "Live prices are off, so type today's price.")</div>
+                    <span asp-validation-for="NewHolding.ManualPrice" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Add holding</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@* ---- Watchlist ---- *@
+<div class="card mb-4">
+    <div class="card-body">
+        <h2 class="h5 mb-1">Watchlist</h2>
+        <p class="small text-muted mb-3">Follow stocks and funds you don't own (yet). Watchlist prices don't affect your balances.</p>
+
+        @if (!Model.LivePrices)
+        {
+            <p class="small mb-3">Prices appear here once live prices are switched on.</p>
+        }
+
+        <form method="post" asp-page-handler="AddWatch" class="m-0 d-flex flex-wrap gap-2 mb-2">
+            <input name="symbol" class="form-control text-uppercase" style="max-width: 12rem" placeholder="Ticker, e.g. AAPL" aria-label="Ticker" />
+            <button type="submit" class="btn btn-outline-secondary">Watch</button>
+        </form>
+        @if (Model.WatchError != null)
+        {
+            <div class="text-danger small mb-2">@Model.WatchError</div>
+        }
+
+        @if (Model.Watchlist.Any())
+        {
+            <table class="table align-middle mt-3 mb-0">
+                <thead><tr><th>Ticker</th><th class="text-end">Price</th><th class="text-end">Today</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var w in Model.Watchlist)
+                    {
+                        <tr>
+                            <td class="ticker">@w.Item.Symbol</td>
+                            @if (w.Quote is { } q)
+                            {
+                                <td class="text-end">@q.Price.ToString("C")</td>
+                                <td class="text-end @Tone(q.DayChange)">@Signed(q.DayChange) (@SignedPct(q.DayChangePercent))</td>
+                            }
+                            else
+                            {
+                                <td class="text-end text-muted">—</td>
+                                <td class="text-end text-muted">—</td>
+                            }
+                            <td class="text-end">
+                                <form method="post" class="d-inline" asp-page-handler="RemoveWatch" asp-route-id="@w.Item.Id">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Remove</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
