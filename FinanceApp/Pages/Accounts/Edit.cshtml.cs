@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using FinanceApp.Data;
+using FinanceApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -36,6 +37,10 @@ public class EditModel : CustomerPageModel
     [BindProperty, Required, DataType(DataType.Date), Display(Name = "Opened On")]
     public DateTime OpenedOn { get; set; }
 
+    // Accounts with holdings get their balance from the Investments page (cash + holdings),
+    // so the balance can't be typed here.
+    public bool HasHoldings { get; set; }
+
     public SelectList AccountOptions => new(Enum.GetNames<AccountKind>());
 
     public async Task<IActionResult> OnGetAsync()
@@ -47,6 +52,7 @@ public class EditModel : CustomerPageModel
             return RedirectToPage("/Accounts/Index");
         }
 
+        HasHoldings = await _db.Holdings.AnyAsync(h => h.AccountId == account.Id);
         AccountType = account.AccountType;
         Name = account.Name;
         Description = account.Description;
@@ -65,6 +71,18 @@ public class EditModel : CustomerPageModel
             return RedirectToPage("/Accounts/Index");
         }
 
+        HasHoldings = await _db.Holdings.AnyAsync(h => h.AccountId == account.Id);
+        if (HasHoldings)
+        {
+            // The disabled balance box isn't posted, so ignore whatever came in for it.
+            ModelState.Remove(nameof(Balance));
+            Balance = account.Balance;
+            if (!Portfolio.CanHoldInvestments(AccountType))
+            {
+                ModelState.AddModelError(nameof(AccountType), "This account has holdings. Remove them on the Investments page before changing it to a type that can't hold stocks.");
+            }
+        }
+
         if (!ModelState.IsValid)
         {
             return Page();
@@ -73,7 +91,7 @@ public class EditModel : CustomerPageModel
         account.AccountType = AccountType;
         account.Name = Name;
         account.Description = Description ?? "";
-        account.Balance = Balance;
+        if (!HasHoldings) account.Balance = Balance;
         account.Rate = Rate;
         account.OpenedOn = OpenedOn;
         await _db.SaveChangesAsync();
