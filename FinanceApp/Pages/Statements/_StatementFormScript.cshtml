@@ -1,0 +1,27 @@
+@*
+    Shared by the Statements list (add form) and Edit page.
+    When "Happens once" is picked, the frequency is hidden and the date's label and help text change,
+    so the form only asks what makes sense for the choice.
+*@
+<script>
+    (function () {
+        const once = document.getElementById("repeatNo");
+        const repeats = document.getElementById("repeatYes");
+        const frequency = document.getElementById("frequencyGroup");
+        const label = document.getElementById("startDateLabel");
+        const help = document.getElementById("startDateHelp");
+
+        function update() {
+            const isOnce = once.checked;
+            frequency.style.display = isOnce ? "none" : "";
+            label.textContent = isOnce ? "Date" : "Next or first payment date";
+            help.textContent = isOnce
+                ? "The day this payment happens."
+                : "Later payments repeat from this date, so the forecast knows which week or month each one lands in.";
+        }
+
+        once.addEventListener("change", update);
+        repeats.addEventListener("change", update);
+        update();
+    })();
+</script>

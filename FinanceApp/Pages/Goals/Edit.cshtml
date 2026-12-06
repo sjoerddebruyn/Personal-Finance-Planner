@@ -5,7 +5,9 @@
 }
 
 <div>
-    <h1>Edit goal</h1>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Edit goal",
+        "Change the target, the amount saved so far, or the share of each paycheck that goes to this goal.")' />
     <form method="post">
         <input type="hidden" asp-for="GoalId" />
         <div class="mb-3">

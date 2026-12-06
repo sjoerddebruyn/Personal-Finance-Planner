@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using FinanceApp.Data;
 using FinanceApp.Models;
+using FinanceApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -19,33 +20,45 @@ public class IndexModel : CustomerPageModel
     [BindProperty(SupportsGet = true)]
     public int AccountId { get; set; }
 
-    [BindProperty, Required, Display(Name = "Statement Type")]
+    [BindProperty, Required(ErrorMessage = "Pick a type."), Display(Name = "Type")]
     public string StatementType { get; set; } = "";
 
-    [BindProperty, Required, StringLength(100)]
+    [BindProperty, Required(ErrorMessage = "Give it a name, like Rent or Salary."), StringLength(100)]
     public string Name { get; set; } = "";
 
-    [BindProperty, StringLength(250)]
+    [BindProperty, StringLength(250), Display(Name = "Note (optional)")]
     public string? Description { get; set; }
 
-    [BindProperty, Required, Display(Name = "Amount")]
-    public decimal Balance { get; set; }
+    // Range makes sure the amount is positive: the type, not the sign, decides whether money comes in or goes out.
+    [BindProperty, Required(ErrorMessage = "Enter an amount above zero."), Display(Name = "Amount"),
+     Range(0.01, 100_000_000, ErrorMessage = "Enter an amount above zero.")]
+    // Nullable so the box starts empty (showing its placeholder) instead of "0.00".
+    public decimal? Balance { get; set; }
 
     [BindProperty, Display(Name = "One-time")]
     public bool OneTime { get; set; }
 
-    [BindProperty]
-    public string? Frequency { get; set; }
+    // Most bills and paychecks are monthly, so the form starts there.
+    [BindProperty, Display(Name = "How often")]
+    public string? Frequency { get; set; } = nameof(StatementFrequency.Monthly);
 
-    [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
+    [BindProperty, DataType(DataType.Date), Display(Name = "Next or first payment date")]
     public DateTime? StartDate { get; set; } = DateTime.Today;
 
     public Account? Account { get; set; }
     public List<Statement> Statements { get; set; } = new();
     public List<Account> AccountChoices { get; set; } = new();
 
-    public SelectList TypeOptions => new(Enum.GetNames<StatementKind>());
-    public SelectList FrequencyOptions => new(Enum.GetNames<StatementFrequency>());
+    public List<SelectListItem> TypeOptions => StatementText.TypeOptions(StatementType);
+    public List<SelectListItem> FrequencyOptions => StatementText.FrequencyOptions(Frequency);
+
+    // The list is split in two, and each half has a monthly total, so the page answers
+    // "what comes in, what goes out, and what is left?" at a glance.
+    public List<Statement> MoneyIn => Statements.Where(Forecasting.IsIncome).OrderBy(s => s.Name).ToList();
+    public List<Statement> MoneyOut => Statements.Where(s => !Forecasting.IsIncome(s)).OrderBy(s => s.Name).ToList();
+    public decimal MonthlyIn => MoneyIn.Sum(StatementText.PerMonth);
+    public decimal MonthlyOut => MoneyOut.Sum(StatementText.PerMonth);
+    public decimal MonthlyNet => MonthlyIn - MonthlyOut;
 
     public async Task<IActionResult> OnGetAsync()
     {
@@ -65,7 +78,7 @@ public class IndexModel : CustomerPageModel
 
         if (!OneTime && string.IsNullOrWhiteSpace(Frequency))
         {
-            ModelState.AddModelError(nameof(Frequency), "Select a frequency.");
+            ModelState.AddModelError(nameof(Frequency), "Pick how often it repeats.");
         }
 
         if (!ModelState.IsValid)
@@ -78,7 +91,7 @@ public class IndexModel : CustomerPageModel
             StatementType = StatementType,
             Name = Name,
             Description = Description ?? "",
-            Balance = Balance,
+            Balance = Balance!.Value,
             OneTime = OneTime,
             Frequency = OneTime ? "Once" : Frequency!,
             StartDate = StartDate?.Date,

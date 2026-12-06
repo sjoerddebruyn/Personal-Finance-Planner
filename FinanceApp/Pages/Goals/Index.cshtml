@@ -5,9 +5,13 @@
 }
 
 <div>
-    <h1>Goals</h1>
-    <p>Set money from your accounts aside for goals. Goals do not move money: they earmark part of an account's balance,
-       so the goals on an account can never add up to more than what is in it.</p>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Goals",
+        "Goals let you set money aside for things you are saving towards, like a holiday or an emergency fund. They do not move money: they mark part of an account balance as reserved, so the goals on an account can never add up to more than what is in it.",
+        "Add a goal with its target amount and the account the money sits in.",
+        "Enter how much is already saved for it, and what share of each paycheck should go towards it.",
+        "When you get paid, enter the amount under Split a paycheck to share it out over your goals.",
+        "The Accounts table shows how much of each balance is reserved and how much is still free.")' />
 
     @if (!string.IsNullOrEmpty(Model.Message))
     {
@@ -15,6 +19,7 @@
     }
 
     <h2 class="h4 mt-4">Accounts</h2>
+    <p class="text-muted small">How much of each account is reserved for goals, and how much is free to spend or save towards a new goal.</p>
     @if (!Model.GoalAccounts.Any())
     {
         <p>You have no checking, savings, investment or retirement accounts yet.

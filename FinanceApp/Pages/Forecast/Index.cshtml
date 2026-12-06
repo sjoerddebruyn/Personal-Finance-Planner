@@ -54,8 +54,13 @@
 </style>
 
 <div>
-    <h2>Forecast</h2>
-    <p>See how your balances move period by period, using each statement's pay dates and your accounts' interest rates.</p>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Forecast",
+        "See where your balances are heading. The forecast starts from today’s balances, adds and takes away each statement on its pay dates, and adds interest at your accounts’ rates.",
+        "Pick one account, or All accounts to see your net worth too.",
+        "Choose how far ahead to look, for example 12 months.",
+        "Group by week for a close look, or by month for the bigger picture, then click Calculate.",
+        "If a number looks wrong, check the statements on that account: their amounts, how often they repeat and their dates.")' />
 
     <form method="post">
 

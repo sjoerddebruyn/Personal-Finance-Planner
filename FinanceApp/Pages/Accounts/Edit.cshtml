@@ -4,7 +4,9 @@
     ViewData["Title"] = "Edit account";
 }
 <div>
-    <h1>Edit account</h1>
+    <partial name="_PageIntro" model='new PageIntro(
+        "Edit account",
+        "Update the balance whenever it changes, so your net worth and forecast stay accurate.")' />
     <form method="post">
         <input type="hidden" asp-for="Id" />
         <div class="mb-3">
