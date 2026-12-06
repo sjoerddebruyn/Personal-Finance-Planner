@@ -8,16 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Pages.Statements;
 
-public class EditModel : PageModel
+public class EditModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public EditModel(AppDbContext db)
     {
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public int AccountId { get; set; }
@@ -98,7 +95,7 @@ public class EditModel : PageModel
         statement.AccountId = NewAccountId;
         await _db.SaveChangesAsync();
 
-        return RedirectToPage("/Statements/Index", new { customerId = CustomerId, accountId = NewAccountId });
+        return RedirectToPage("/Statements/Index", new { accountId = NewAccountId });
     }
 
     private Task<Statement?> FindAsync() =>
@@ -106,7 +103,7 @@ public class EditModel : PageModel
             s.Id == Id && s.CustomerId == CustomerId && s.AccountId == AccountId);
 
     private IActionResult BackToList() =>
-        RedirectToPage("/Statements/Index", new { customerId = CustomerId, accountId = AccountId });
+        RedirectToPage("/Statements/Index", new { accountId = AccountId });
 
     private async Task LoadAccountsAsync()
     {

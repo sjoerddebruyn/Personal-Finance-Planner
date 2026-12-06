@@ -1,31 +1,352 @@
+/* ==========================================================================
+   Theme
+   --------------------------------------------------------------------------
+   1. Our five palette colours, as CSS custom properties ("variables").
+      Change a colour here and it changes everywhere it is used.
+   2. Bootstrap reads its own --bs-* variables. Pointing those at ours
+      re-themes every Bootstrap component without rewriting it.
+   3. A few components (buttons, cards, tables) get small extra rules.
+   ========================================================================== */
+
+:root {
+  /* 1. Palette */
+  --fa-charcoal: #2E2E33;  /* nav bar, headings, primary buttons */
+  --fa-slate:    #4B4E57;  /* body text, secondary text, hovers */
+  --fa-sand:     #CBBBA0;  /* accents: active tab, focus ring, highlights */
+  --fa-cream:    #F3EFE6;  /* page background */
+  --fa-taupe:    #8B7E6A;  /* muted accent: links underline, labels, progress bars */
+
+  /* Derived shades, mixed from the palette so they always match it */
+  --fa-surface:  #FBF9F4;                                         /* cards sit slightly lighter than the page */
+  --fa-border:   color-mix(in srgb, var(--fa-sand) 55%, white);   /* soft sand lines */
+  --fa-sand-soft: color-mix(in srgb, var(--fa-sand) 30%, var(--fa-cream));
+
+  /* 2. Bootstrap's variables, pointed at ours */
+  --bs-body-bg: var(--fa-cream);
+  --bs-body-color: var(--fa-slate);
+  --bs-emphasis-color: var(--fa-charcoal);
+  --bs-heading-color: var(--fa-charcoal);
+  --bs-secondary-color: color-mix(in srgb, var(--fa-slate) 80%, var(--fa-cream));
+  --bs-border-color: var(--fa-border);
+  --bs-link-color: var(--fa-charcoal);
+  --bs-link-color-rgb: 46, 46, 51;
+  --bs-link-hover-color: var(--fa-taupe);
+  --bs-link-hover-color-rgb: 139, 126, 106;
+  --bs-border-radius: .5rem;
+  --bs-font-sans-serif: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 html {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 @media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+  html { font-size: 16px; }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
-}
-
+/* Sticky footer: the page is a column, and <main> grows to push the footer down. */
 body {
-  margin-bottom: 60px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+.app-main {
+  flex: 1 0 auto;
+  padding-top: 2rem;
+  padding-bottom: 1rem;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+h1, h2, h3, h4 {
+  font-weight: 600;
+  letter-spacing: -.01em;
 }
+
+a {
+  text-decoration-color: var(--fa-sand);
+  text-underline-offset: .2em;
+}
+
+/* --------------------------------------------------------------------------
+   Nav bar and footer (used by Pages/Shared/_Layout.cshtml)
+   -------------------------------------------------------------------------- */
+
+.app-nav {
+  background-color: var(--fa-charcoal);
+  padding-top: .75rem;
+  padding-bottom: .75rem;
+}
+
+.app-nav .navbar-brand {
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--fa-cream);
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+
+.app-nav .navbar-brand:hover { color: #fff; }
+
+.brand-mark {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: .25rem;
+  background: linear-gradient(135deg, var(--fa-sand) 0 55%, var(--fa-taupe) 55% 100%);
+}
+
+.app-nav .nav-link {
+  color: rgba(243, 239, 230, .72);
+  border-bottom: 2px solid transparent;
+  padding-bottom: .35rem;
+}
+
+.app-nav .nav-link:hover,
+.app-nav .nav-link:focus { color: var(--fa-cream); }
+
+/* The tab for the page you're on gets a sand underline. */
+.app-nav .nav-link.active {
+  color: var(--fa-cream) !important;
+  border-bottom-color: var(--fa-sand);
+}
+
+.nav-user {
+  color: var(--fa-sand);
+  font-size: .9rem;
+}
+
+.app-footer {
+  border-top: 1px solid var(--fa-border);
+  color: var(--fa-slate);
+  font-size: .875rem;
+  padding: 1.25rem 0;
+  margin-top: 3rem;
+}
+
+.app-footer a { color: var(--fa-slate); }
+
+/* --------------------------------------------------------------------------
+   3. Components
+   -------------------------------------------------------------------------- */
+
+/* Primary button: charcoal with cream text; slate on hover. */
+.btn-primary {
+  --bs-btn-bg: var(--fa-charcoal);
+  --bs-btn-border-color: var(--fa-charcoal);
+  --bs-btn-color: var(--fa-cream);
+  --bs-btn-hover-bg: var(--fa-slate);
+  --bs-btn-hover-border-color: var(--fa-slate);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-bg: var(--fa-slate);
+  --bs-btn-active-border-color: var(--fa-slate);
+  --bs-btn-disabled-bg: var(--fa-slate);
+  --bs-btn-disabled-border-color: var(--fa-slate);
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+  --bs-btn-color: var(--fa-charcoal);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: var(--fa-taupe);
+  --bs-btn-hover-color: var(--fa-charcoal);
+  --bs-btn-hover-bg: var(--fa-sand-soft);
+  --bs-btn-hover-border-color: var(--fa-taupe);
+  --bs-btn-active-bg: var(--fa-sand);
+  --bs-btn-active-border-color: var(--fa-taupe);
+  --bs-btn-active-color: var(--fa-charcoal);
+}
+
+/* Sand buttons, used on the dark nav bar and the hero. */
+.btn-sand {
+  --bs-btn-bg: var(--fa-sand);
+  --bs-btn-border-color: var(--fa-sand);
+  --bs-btn-color: var(--fa-charcoal);
+  --bs-btn-hover-bg: var(--fa-cream);
+  --bs-btn-hover-border-color: var(--fa-cream);
+  --bs-btn-hover-color: var(--fa-charcoal);
+  --bs-btn-active-bg: var(--fa-cream);
+  --bs-btn-active-border-color: var(--fa-cream);
+  font-weight: 500;
+}
+
+.btn-outline-sand {
+  --bs-btn-color: var(--fa-sand);
+  --bs-btn-border-color: rgba(203, 187, 160, .6);
+  --bs-btn-hover-bg: var(--fa-sand);
+  --bs-btn-hover-border-color: var(--fa-sand);
+  --bs-btn-hover-color: var(--fa-charcoal);
+  --bs-btn-active-bg: var(--fa-sand);
+  --bs-btn-active-color: var(--fa-charcoal);
+}
+
+/* One focus ring for every control, in sand. */
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--fa-taupe);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--fa-sand) 60%, transparent);
+}
+
+.form-control,
+.form-select,
+.form-control:focus,
+.form-select:focus {
+  background-color: #fff;
+}
+
+.form-label {
+  font-weight: 500;
+  color: var(--fa-charcoal);
+}
+
+.form-check-input:checked {
+  background-color: var(--fa-charcoal);
+  border-color: var(--fa-charcoal);
+}
+
+/* Keep loose page forms to a readable width instead of stretching across the screen. */
+.app-main form[method="post"]:not(.d-inline):not(.m-0) {
+  max-width: 40rem;
+}
+
+.card {
+  --bs-card-bg: var(--fa-surface);
+  --bs-card-border-color: var(--fa-border);
+  --bs-card-cap-bg: var(--fa-sand-soft);
+  box-shadow: 0 1px 2px rgba(46, 46, 51, .04);
+}
+
+.table {
+  --bs-table-bg: var(--fa-surface);
+  --bs-table-color: var(--fa-slate);
+  --bs-table-border-color: var(--fa-border);
+  --bs-table-hover-bg: var(--fa-sand-soft);
+  border: 1px solid var(--fa-border);
+}
+
+/* Bootstrap's grey "light" rows (e.g. the forecast's net-worth subtotal) become soft sand. */
+.table-light {
+  --bs-table-bg: var(--fa-sand-soft);
+  --bs-table-color: var(--fa-charcoal);
+  --bs-table-border-color: var(--fa-border);
+}
+
+.table > thead th {
+  background-color: var(--fa-sand-soft);
+  color: var(--fa-charcoal);
+  font-weight: 600;
+  font-size: .85rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.progress {
+  --bs-progress-bg: var(--fa-sand-soft);
+  --bs-progress-bar-bg: var(--fa-taupe);
+}
+
+.text-muted { color: var(--bs-secondary-color) !important; }
+
+.alert-info {
+  --bs-alert-bg: var(--fa-sand-soft);
+  --bs-alert-border-color: var(--fa-sand);
+  --bs-alert-color: var(--fa-charcoal);
+}
+
+/* Sign-in and register pages */
+.auth-card {
+  max-width: 26rem;
+  margin-top: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Home page hero
+   -------------------------------------------------------------------------- */
+
+.hero {
+  background-color: var(--fa-charcoal);
+  color: var(--fa-cream);
+  padding: 5rem 0 5.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* A faint sand glow in the corner, purely decorative. */
+.hero::after {
+  content: "";
+  position: absolute;
+  right: -8rem;
+  bottom: -16rem;
+  width: 32rem;
+  height: 32rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(203, 187, 160, .16), transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  color: var(--fa-sand);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.hero h1 {
+  color: var(--fa-cream);
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  line-height: 1.1;
+  font-weight: 650;
+  margin: 1rem 0 1.25rem;
+  text-wrap: balance;
+}
+
+.hero-lead {
+  color: rgba(243, 239, 230, .75);
+  font-size: 1.15rem;
+  max-width: 34rem;
+}
+
+.hero-panel {
+  background: var(--fa-slate);
+  border: 1px solid rgba(203, 187, 160, .25);
+  border-radius: .9rem;
+  padding: 1.5rem;
+  box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, .25);
+}
+
+.hero-panel .label {
+  color: var(--fa-sand);
+  font-size: .8rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+
+.hero-panel .value {
+  color: var(--fa-cream);
+  font-size: 2rem;
+  font-weight: 600;
+}
+
+.hero-panel .goal-row { color: rgba(243, 239, 230, .8); font-size: .9rem; }
+
+.hero-panel .progress {
+  --bs-progress-bg: rgba(243, 239, 230, .15);
+  --bs-progress-bar-bg: var(--fa-sand);
+  height: .4rem;
+}
+
+.feature-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: .6rem;
+  background: var(--fa-sand-soft);
+  color: var(--fa-charcoal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.feature-icon svg { width: 1.25rem; height: 1.25rem; }

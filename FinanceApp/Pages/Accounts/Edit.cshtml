@@ -6,7 +6,6 @@
 <div>
     <h1>Edit account</h1>
     <form method="post">
-        <input type="hidden" asp-for="CustomerId" />
         <input type="hidden" asp-for="Id" />
         <div class="mb-3">
             <label asp-for="AccountType" class="form-label"></label>
@@ -41,6 +40,6 @@
             <span asp-validation-for="OpenedOn" class="text-danger"></span>
         </div>
         <button type="submit" class="btn btn-primary">Save changes</button>
-        <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId" class="btn btn-secondary">Cancel</a>
+        <a asp-page="/Accounts/Index" class="btn btn-secondary">Cancel</a>
     </form>
 </div>

@@ -1,58 +1,86 @@
 @page
 @model IndexModel
+@{
+    ViewData["Title"] = "Accounts";
+}
 <div>
-    <h1>Accounts</h1>
-    <div name="Overview">
-        <h2>Overview</h2>
-        <h3>Total Networth: @Model.TotalNetworth().ToString("C")</h3>
-        <div name="Assets">
-            <p><strong>Total Assests: @Model.TotalAssests().ToString("C")</strong></p>
-            <p>Total Savings: @Model.TotalFor("Savings").ToString("C")</p>
-            <p>Total Checking: @Model.TotalFor("Checking").ToString("C")</p>
-            <p>Total Investments: @Model.TotalFor("Investment").ToString("C")</p>
+    <h1 class="mb-4">Accounts</h1>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Total net worth</div>
+                    <div class="fs-3 fw-semibold @(Model.TotalNetworth() < 0 ? "text-danger" : "")">@Model.TotalNetworth().ToString("C")</div>
+                </div>
+            </div>
         </div>
-        <div name="Liabilities">
-            <p><strong>Total Liabilities: @Model.TotalLiabilities().ToString("C")</strong></p>
-            <p>Total Credit: @Model.TotalFor("Credit").ToString("C")</p>
-            <p>Total Loan: @Model.TotalFor("Loan").ToString("C")</p>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between"><span class="text-muted small">Total assets</span><strong>@Model.TotalAssests().ToString("C")</strong></div>
+                    <hr class="my-2" />
+                    <div class="d-flex justify-content-between small"><span>Savings</span><span>@Model.TotalFor("Savings").ToString("C")</span></div>
+                    <div class="d-flex justify-content-between small"><span>Checking</span><span>@Model.TotalFor("Checking").ToString("C")</span></div>
+                    <div class="d-flex justify-content-between small"><span>Investments</span><span>@Model.TotalFor("Investment").ToString("C")</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between"><span class="text-muted small">Total liabilities</span><strong>@Model.TotalLiabilities().ToString("C")</strong></div>
+                    <hr class="my-2" />
+                    <div class="d-flex justify-content-between small"><span>Credit</span><span>@Model.TotalFor("Credit").ToString("C")</span></div>
+                    <div class="d-flex justify-content-between small"><span>Loans</span><span>@Model.TotalFor("Loan").ToString("C")</span></div>
+                </div>
+            </div>
         </div>
     </div>
-    <form method="post">
-        <input type="hidden" asp-for="CustomerId" />
-        <div class="mb-3">
-            <label asp-for="AccountType" class="form-label"></label>
-            <select asp-for=AccountType class="form-select" asp-items="Model.AccountOptions">
-                <option value="">Select an account type</option>
-            </select>
-            <span asp-validation-for="AccountType" class="text-danger"></span>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 mb-3">Add an account</h2>
+            <form method="post" class="row g-3 m-0">
+                <div class="col-md-4">
+                    <label asp-for="AccountType" class="form-label"></label>
+                    <select asp-for=AccountType class="form-select" asp-items="Model.AccountOptions">
+                        <option value="">Select an account type</option>
+                    </select>
+                    <span asp-validation-for="AccountType" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control"/>
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Description" class="form-label"></label>
+                    <input asp-for="Description" class="form-control"/>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Balance" class="form-label"></label>
+                    <input asp-for="Balance" class="form-control"/>
+                    <span asp-validation-for="Balance" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Rate" class="form-label"></label>
+                    <input asp-for="Rate" class="form-control"/>
+                    <span asp-validation-for="Rate" class="text-danger"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="OpenedOn" class="form-label"></label>
+                    <input asp-for="OpenedOn" class="form-control"/>
+                    <span asp-validation-for="OpenedOn" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add account</button>
+                </div>
+            </form>
         </div>
-        <div class="mb-3">
-            <label asp-for="Name" class="form-label"></label>
-            <input asp-for="Name" class="form-control"/>
-            <span asp-validation-for="Name" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Description" class="form-label"></label>
-            <input asp-for="Description" class="form-control"/>
-            <span asp-validation-for="Description" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Balance" class="form-label"></label>
-            <input asp-for="Balance" class="form-control"/>
-            <span asp-validation-for="Balance" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Rate" class="form-label"></label>
-            <input asp-for="Rate" class="form-control"/>
-            <span asp-validation-for="Rate" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="OpenedOn" class="form-label"></label>
-            <input asp-for="OpenedOn" class="form-control"/>
-            <span asp-validation-for="OpenedOn" class="text-danger"></span>
-        </div>
-        <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add Account</button>
-    </form>
+    </div>
+
     <table class="table mt-4">
         <thead>
             <tr><th>Name</th><th>Type</th><th>Balance</th><th>Rate</th><th>Opened</th><th></th></tr>
@@ -68,16 +96,13 @@
                     <td>@a.OpenedOn.ToString("yyyy-MM-dd")</td>
                     <td class="text-nowrap">
                         <a asp-page="/Statements/Index"
-                        asp-route-customerId="@Model.CustomerId"
                         asp-route-accountId="@a.Id">Statements</a>
                         |
                         <a asp-page="/Accounts/Edit"
-                        asp-route-customerId="@Model.CustomerId"
                         asp-route-id="@a.Id">Edit</a>
                         |
                         <form method="post" class="d-inline"
                               asp-page-handler="Delete"
-                              asp-route-customerId="@Model.CustomerId"
                               asp-route-id="@a.Id"
                               data-confirm="Delete @a.Name and all its statements?">
                             <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
@@ -88,8 +113,4 @@
         </tbody>
     </table>
 
-    <a asp-page="/Customers/Index">Back to customers</a>
-    <a asp-page="/Dashboard/Index" asp-route-customerId="@Model.CustomerId">Dashboard</a>
-    <a asp-page="/Goals/Index" asp-route-customerId="@Model.CustomerId">Goals</a>
-    <a asp-page="/Forecast/Index" asp-route-customerId="@Model.CustomerId">Forecast</a>
 </div>

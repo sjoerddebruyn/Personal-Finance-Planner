@@ -10,7 +10,7 @@ namespace FinanceApp.Pages.Forecast;
 
 public record ChartSeries(string Name, IReadOnlyList<decimal> Values);
 
-public class IndexModel : PageModel
+public class IndexModel : CustomerPageModel
 {
     private const int MaxYears = 50;
 
@@ -19,9 +19,6 @@ public class IndexModel : PageModel
     {
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     // null means all accounts
     [BindProperty]
@@ -46,16 +43,12 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (CustomerId == 0) return RedirectToPage("/Index");
-
         await LoadAccountsAsync();
         return Page();
     }
 
     public async Task<IActionResult> OnPostCalculateAsync()
     {
-        if (CustomerId == 0) return RedirectToPage("/Index");
-
         await LoadAccountsAsync();
 
         StartDate = DateOnly.FromDateTime(DateTime.Today);

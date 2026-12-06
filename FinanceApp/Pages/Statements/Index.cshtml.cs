@@ -8,16 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Pages.Statements;
 
-public class IndexModel : PageModel
+public class IndexModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public IndexModel(AppDbContext db)
     {
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public int AccountId { get; set; }
@@ -45,6 +42,7 @@ public class IndexModel : PageModel
 
     public Account? Account { get; set; }
     public List<Statement> Statements { get; set; } = new();
+    public List<Account> AccountChoices { get; set; } = new();
 
     public SelectList TypeOptions => new(Enum.GetNames<StatementKind>());
     public SelectList FrequencyOptions => new(Enum.GetNames<StatementFrequency>());
@@ -53,7 +51,7 @@ public class IndexModel : PageModel
     {
         if (!await LoadAsync())
         {
-            return RedirectToPage("/Customers/Index");
+            return RedirectToPage("/Accounts/Index");
         }
         return Page();
     }
@@ -62,7 +60,7 @@ public class IndexModel : PageModel
     {
         if (!await LoadAsync())
         {
-            return RedirectToPage("/Customers/Index");
+            return RedirectToPage("/Accounts/Index");
         }
 
         if (!OneTime && string.IsNullOrWhiteSpace(Frequency))
@@ -89,14 +87,14 @@ public class IndexModel : PageModel
         });
         await _db.SaveChangesAsync();
 
-        return RedirectToPage(new { customerId = CustomerId, accountId = AccountId });
+        return RedirectToPage(new { accountId = AccountId });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
         if (!await LoadAsync())
         {
-            return RedirectToPage("/Customers/Index");
+            return RedirectToPage("/Accounts/Index");
         }
 
         var statement = Statements.FirstOrDefault(s => s.Id == id);
@@ -106,13 +104,19 @@ public class IndexModel : PageModel
             await _db.SaveChangesAsync();
         }
 
-        return RedirectToPage(new { customerId = CustomerId, accountId = AccountId });
+        return RedirectToPage(new { accountId = AccountId });
     }
 
     // Loads the account (verifying it belongs to the customer) and its statements.
+    // With no account in the URL (e.g. from the nav tab) it picks the customer's first account.
     private async Task<bool> LoadAsync()
     {
-        if (CustomerId == 0 || AccountId == 0) return false;
+        AccountChoices = await _db.Accounts
+            .Where(a => a.CustomerId == CustomerId)
+            .OrderBy(a => a.Name)
+            .ToListAsync();
+        if (AccountId == 0) AccountId = AccountChoices.FirstOrDefault()?.Id ?? 0;
+        if (AccountId == 0) return false;
 
         Account = await _db.Accounts
             .FirstOrDefaultAsync(a => a.Id == AccountId && a.CustomerId == CustomerId);

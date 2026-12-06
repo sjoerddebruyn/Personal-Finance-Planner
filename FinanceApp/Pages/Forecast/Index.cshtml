@@ -3,6 +3,7 @@
 @using FinanceApp.Services
 @using System.Globalization
 @model IndexModel
+@{ ViewData["Title"] = "Forecast"; }
 @{
     // Chart geometry (SVG user units; the SVG scales to its container width).
     const double W = 820, H = 340, ML = 84, MR = 200, MT = 16, MB = 40;
@@ -36,9 +37,9 @@
 }
 <style>
     .viz-root {
-        --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666; --grid: #e6e6e6;
-        --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
-        --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+        --surface-1: var(--fa-surface); --text-primary: var(--fa-charcoal); --text-secondary: var(--fa-slate); --grid: var(--fa-border);
+        --series-1: var(--fa-charcoal); --series-2: #B0782F; --series-3: #4F7C7A; --series-4: var(--fa-taupe);
+        --series-5: #7A5C82; --series-6: #A14F45; --series-7: #5A7D4F; --series-8: #3F6A93;
         position: relative; background: var(--surface-1); color: var(--text-primary);
     }
     .viz-root svg { width: 100%; height: auto; display: block; }
@@ -57,7 +58,6 @@
     <p>See how your balances move period by period, using each statement's pay dates and your accounts' interest rates.</p>
 
     <form method="post">
-        <input type="hidden" asp-for="CustomerId" />
 
         <div class="row g-3 mb-3">
             <div class="col-md-4">
@@ -204,5 +204,5 @@
         </script>
     }
 
-    <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
+    <a asp-page="/Accounts/Index">Back to accounts</a>
 </div>

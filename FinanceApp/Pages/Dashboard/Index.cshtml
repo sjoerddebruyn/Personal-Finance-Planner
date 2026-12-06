@@ -48,7 +48,7 @@
             <h2 class="h4">Accounts</h2>
             @if (!Model.Accounts.Any())
             {
-                <p>No accounts yet. <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Add one</a>.</p>
+                <p>No accounts yet. <a asp-page="/Accounts/Index">Add one</a>.</p>
             }
             else
             {
@@ -67,7 +67,7 @@
                         <tr class="fw-semibold"><td>Net worth</td><td class="text-end">@Model.NetWorthTotal.ToString("C")</td></tr>
                     </tfoot>
                 </table>
-                <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Manage accounts</a>
+                <a asp-page="/Accounts/Index">Manage accounts</a>
             }
         </div>
 
@@ -75,7 +75,7 @@
             <h2 class="h4">Goals</h2>
             @if (!Model.Goals.Any())
             {
-                <p>No goals yet. <a asp-page="/Goals/Index" asp-route-customerId="@Model.CustomerId">Create one</a>.</p>
+                <p>No goals yet. <a asp-page="/Goals/Index">Create one</a>.</p>
             }
             else
             {
@@ -107,12 +107,12 @@
                         </div>
                     </div>
                 }
-                <a asp-page="/Goals/Index" asp-route-customerId="@Model.CustomerId">Manage goals</a>
+                <a asp-page="/Goals/Index">Manage goals</a>
             }
         </div>
     </div>
 
     <div class="mt-4">
-        <a asp-page="/Forecast/Index" asp-route-customerId="@Model.CustomerId">Forecast</a>
+        <a asp-page="/Forecast/Index">Forecast</a>
     </div>
 </div>

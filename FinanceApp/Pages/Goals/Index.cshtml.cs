@@ -8,15 +8,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Pages.Goals;
 
-public class IndexModel : PageModel
+public class IndexModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public IndexModel(AppDbContext db){
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     [BindProperty]
     public GoalInput Input { get; set; } = new();
@@ -39,13 +36,13 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (!await LoadAsync()) return RedirectToPage("/Customers/Index");
+        if (!await LoadAsync()) return RedirectToPage("/Accounts/Index");
         return Page();
     }
 
     public async Task<IActionResult> OnPostAddAsync()
     {
-        if (!await LoadAsync()) return RedirectToPage("/Customers/Index");
+        if (!await LoadAsync()) return RedirectToPage("/Accounts/Index");
 
         ModelState.Remove(nameof(Paycheck));
         Input.Validate(ModelState, nameof(Input), Accounts, Goals);
@@ -57,7 +54,7 @@ public class IndexModel : PageModel
         await _db.SaveChangesAsync();
 
         Message = $"Added goal \"{goal.Name}\".";
-        return RedirectToPage(new { customerId = CustomerId });
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int goalId)
@@ -69,12 +66,12 @@ public class IndexModel : PageModel
             await _db.SaveChangesAsync();
             Message = $"Deleted goal \"{goal.Name}\". Its {goal.Balance:C} is free again.";
         }
-        return RedirectToPage(new { customerId = CustomerId });
+        return RedirectToPage();
     }
 
     public async Task<IActionResult> OnPostSplitAsync()
     {
-        if (!await LoadAsync()) return RedirectToPage("/Customers/Index");
+        if (!await LoadAsync()) return RedirectToPage("/Accounts/Index");
 
         ModelState.Clear();
         if (Paycheck is not > 0)
@@ -95,7 +92,7 @@ public class IndexModel : PageModel
             ? $"{s.Goal.Name} +{s.Added:C} (of {s.Requested:C}: {(s.Goal.Balance >= s.Goal.GoalVal ? "goal reached" : "not enough free in the account")})"
             : $"{s.Goal.Name} +{s.Added:C}");
         Message = $"Split {Paycheck.Value:C}: {string.Join("; ", parts)}. Not assigned to a goal: {result.Unassigned:C}.";
-        return RedirectToPage(new { customerId = CustomerId });
+        return RedirectToPage();
     }
 
     // Loads the customer with their accounts and goals. Goals are tracked so a paycheck split can save them.
