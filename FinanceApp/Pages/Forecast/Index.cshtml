@@ -1,0 +1,59 @@
+@page
+@using FinanceApp.Models
+@model IndexModel
+<div>
+    <h2>Forecast</h2>
+    <p>Choose a time frame to estimate ending balances from your statements.</p>
+
+    <form method="post">
+        <input type="hidden" asp-for="CustomerId" />
+
+        <div class="mb-3">
+            <label asp-for="AccountId" class="form-label">Account</label>
+            <select asp-for="AccountId" class="form-select"
+                    asp-items="@(new SelectList(Model.Accounts, "Id", "AccountType"))">
+                <option value="">All accounts</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Duration" class="form-label"></label>
+            <input asp-for="Duration" class="form-control" />
+            <span asp-validation-for="Duration" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Unit" class="form-label"></label>
+            <select asp-for="Unit" class="form-select" asp-items="Html.GetEnumSelectList<TimeUnit>()"></select>
+        </div>
+        <button type="submit" asp-page-handler="Calculate" class="btn btn-primary">Calculate</button>
+    </form>
+
+    @if (Model.Results.Any())
+    {
+        <table class="table mt-4">
+            <thead>
+                <tr><th>Account</th><th>Starting</th><th>Change</th><th>Ending</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Results)
+                {
+                    <tr>
+                        <td>@r.Account</td>
+                        <td>@r.Start.ToString("C")</td>
+                        <td>@r.Change.ToString("C")</td>
+                        <td>@r.End.ToString("C")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th>Total</th>
+                    <th>@Model.Results.Sum(r => r.Start).ToString("C")</th>
+                    <th>@Model.Results.Sum(r => r.Change).ToString("C")</th>
+                    <th>@Model.Results.Sum(r => r.End).ToString("C")</th>
+                </tr>
+            </tfoot>
+        </table>
+    }
+
+    <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
+</div>

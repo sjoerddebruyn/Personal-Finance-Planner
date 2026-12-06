@@ -1,0 +1,71 @@
+@page
+@model IndexModel
+
+<div>
+    <div role="main" class="pb-3">
+        <h1>Goals</h1>
+        <p>On this page, you are able to divide your networth into goals.</p>
+        <p><b>This will not impact the value in your accounts and you may move the money between goals freely</b></p>
+    </div>
+        <div name="Assets">
+        <p><strong>Total Assests: @Model.TotalAssests().ToString("C")</strong></p>
+        <p>Total Savings: @Model.TotalFor("Savings").ToString("C")</p>
+        <p>Total Checking: @Model.TotalFor("Checking").ToString("C")</p>
+    </div>
+    <form method="post">
+        <input type="hidden" asp-for="CustomerId">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <input asp-for="Description" class="form-control" />
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="GoalVal" class="form-label"></label>
+            <input asp-for="GoalVal" class="form-control" />
+            <span asp-validation-for="GoalVal" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Balance" class="form-label"></label>
+            <input asp-for="Balance" class="form-control" />
+            <span asp-validation-for="Balance" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Account" class="form-label"></label>
+            <input asp-for="Account" class="form-control" />
+            <span asp-validation-for="Account" class="text-danger"></span>
+        </div>
+        <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add goal</button>
+        </button>
+    </form>
+    <!-- <table>
+        <thead> 
+            <tr><th>Name</th><th>Description</th><th>Goal</th><th>Current Balance</th></tr>
+        </thead>
+        <tbody>
+            @foreach(var g in Model.Goals){
+                <tr>
+                    <td>@g.Name</td>
+                    <td>@g.Description</td>
+                    <td>@g.GoalVal.ToString("C")</td>
+                    <td>@g.Balance.ToString("C")</td>
+                    <td><progress value="@g.Balance" max=""></progress></td>
+                </tr>
+            }
+        </tbody>
+    </table> -->
+
+    @foreach(var g in Model.Goals){
+        <div>
+            <h2>@g.Name</h2>
+            <p>@g.Description</p>
+            
+            <progress value="@g.Balance" max="@g.GoalVal"></progress>
+        </div>
+    }
+    <a asp-page="/Customers/Index">Back to customers</a>
+</div>

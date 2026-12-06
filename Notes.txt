@@ -1,0 +1,27 @@
+Customer
+
+Customer.Account
+    I could require unique names. This would allow for a drop down menu for the statement creations instead of having to provide a unqiue id.
+    So type could remain the same (it would be nice to split the money up into multiple different accounts) but require a name and a description
+    description only shows when account is selected
+    once the account is created, it should have a page where it can be modified using addition and subtraction.
+    savings accounts should also get an interest column (HYSA for example can auto increase)
+
+    Should be able to handle negative balances nicely 
+
+Statement
+    Statements do not take in bruto vs net
+    Also does not take into account currency
+
+Forecast
+    I'd like to make a forecast page. This would require a new model which takes monthly income/expense(i/e)
+    Making it free form, in the sense any number of i/e can be entered, would be beneficial instead of limiting and declaring outright the # of i/e
+    Then, I can use a multiplicative rule to forecast any # of months or years
+    This should take into account the current accounts
+
+    one big issue here is that it must also account for the fact of when certain statements are paid out. Biweekly rent should not show up for a weekly forecast depending on paydate
+
+Goals
+    // make custom goals, and auto divide paychecks into those goals
+    allow for manual CRUD of goals
+    Goals that manually created must obey by the amount in an account (no overdraft)

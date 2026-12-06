@@ -1,0 +1,77 @@
+@page
+@model IndexModel
+<div>
+    <h2>Statements</h2>
+    <p>Enter your statements here, this includes any monthly rent or income</p>
+    <p><strong>Account:</strong> @Model.Account?.AccountType (@Model.Account?.Balance.ToString("C"))</p>
+
+    <form method="post">
+        <input type="hidden" asp-for="CustomerId" />
+        <input type="hidden" asp-for="AccountId" />
+
+        <div class="mb-3">
+            <label asp-for="StatementType" class="form-label"></label>
+            <select asp-for="StatementType" class="form-select" asp-items="Model.TypeOptions">
+                <option value="">Select a type</option>
+            </select>
+            <span asp-validation-for="StatementType" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <input asp-for="Description" class="form-control" />
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Balance" class="form-label"></label>
+            <input asp-for="Balance" class="form-control" />
+            <span asp-validation-for="Balance" class="text-danger"></span>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="OneTime" class="form-check-input" />
+            <label asp-for="OneTime" class="form-check-label"></label>
+        </div>
+        <div class="mb-3" id="frequencyGroup">
+            <label asp-for="Frequency" class="form-label"></label>
+            <select asp-for="Frequency" class="form-select" asp-items="Model.FrequencyOptions">
+                <option value="">Select a frequency</option>
+            </select>
+            <span asp-validation-for="Frequency" class="text-danger"></span>
+        </div>
+        <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add Statement</button>
+    </form>
+
+    <table class="table mt-4">
+        <thead>
+            <tr><th>Type</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Statements)
+            {
+                <tr>
+                    <td>@s.StatementType</td>
+                    <td>@s.Name</td>
+                    <td>@s.Description</td>
+                    <td>@s.Balance.ToString("C")</td>
+                    <td>@s.Frequency</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
+</div>
+
+<script>
+    const oneTime = document.getElementById("OneTime");
+    const group = document.getElementById("frequencyGroup");
+    function toggleFrequency() {
+        group.style.display = oneTime.checked ? "none" : "";
+    }
+    oneTime.addEventListener("change", toggleFrequency);
+    toggleFrequency();
+</script>
