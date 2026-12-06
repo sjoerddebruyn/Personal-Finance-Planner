@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using FinanceApp.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -18,6 +20,7 @@ public static class CustomerAuth
             new(ClaimTypes.NameIdentifier, customer.Id.ToString()),
             new(ClaimTypes.Name, customer.Name),
             new(ClaimTypes.Email, customer.Email),
+            new(PasswordStampClaim, PasswordStamp(customer.PasswordHash)),
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -30,6 +33,17 @@ public static class CustomerAuth
 
         return http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity), properties);
     }
+
+    // A short fingerprint of the password hash, stored in the cookie. Program.cs compares it with
+    // the database on every request: when the password changes, the fingerprint no longer
+    // matches and every *other* browser that was signed in gets signed out. (The browser that
+    // made the change is signed in again with the new fingerprint.)
+    public const string PasswordStampClaim = "FinanceApp:PasswordStamp";
+
+    public static string PasswordStamp(string? passwordHash) =>
+        string.IsNullOrEmpty(passwordHash)
+            ? ""
+            : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash)))[..16];
 
     public static Task SignOutAsync(HttpContext http) =>
         http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

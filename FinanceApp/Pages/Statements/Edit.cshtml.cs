@@ -41,14 +41,19 @@ public class EditModel : CustomerPageModel
     [BindProperty, Display(Name = "How often")]
     public string? Frequency { get; set; }
 
-    [BindProperty, DataType(DataType.Date), Display(Name = "Next or first payment date")]
+    // Optional spending category; only kept for expenses (income has no category).
+    [BindProperty, Display(Name = "Category")]
+    public int? CategoryId { get; set; }
+
+    [BindProperty, DataType(DataType.Date), Display(Name = "First pay date")]
     public DateTime? StartDate { get; set; }
 
     [BindProperty, Display(Name = "Paid into or from")]
     public int NewAccountId { get; set; }
 
-    public List<SelectListItem> TypeOptions => StatementText.TypeOptions(StatementType);
-    public List<SelectListItem> FrequencyOptions => StatementText.FrequencyOptions(Frequency);
+    public SelectList TypeOptions => new(Enum.GetNames<StatementKind>());
+    public SelectList FrequencyOptions => new(Enum.GetNames<StatementFrequency>());
+    public SelectList CategoryOptions { get; set; } = new(Array.Empty<object>());
     public SelectList AccountOptions { get; set; } = new(Array.Empty<object>());
 
     public async Task<IActionResult> OnGetAsync()
@@ -65,7 +70,9 @@ public class EditModel : CustomerPageModel
         Frequency = statement.OneTime ? nameof(StatementFrequency.Monthly) : statement.Frequency;
         StartDate = statement.StartDate;
         NewAccountId = statement.AccountId;
+        CategoryId = statement.CategoryId;
         await LoadAccountsAsync();
+        await LoadCategoriesAsync();
         return Page();
     }
 
@@ -86,9 +93,12 @@ public class EditModel : CustomerPageModel
             ModelState.AddModelError(nameof(NewAccountId), "Select one of your accounts.");
         }
 
+        await ValidateCategoryAsync();
+
         if (!ModelState.IsValid)
         {
             await LoadAccountsAsync();
+            await LoadCategoriesAsync();
             return Page();
         }
 
@@ -100,6 +110,7 @@ public class EditModel : CustomerPageModel
         statement.Frequency = OneTime ? "Once" : Frequency!;
         statement.StartDate = StartDate?.Date;
         statement.AccountId = NewAccountId;
+        statement.CategoryId = CategoryId;
         await _db.SaveChangesAsync();
 
         return RedirectToPage("/Statements/Index", new { accountId = NewAccountId });
@@ -120,5 +131,26 @@ public class EditModel : CustomerPageModel
             .Select(a => new { a.Id, Label = a.Name + " (" + a.AccountType + ")" })
             .ToListAsync();
         AccountOptions = new SelectList(accounts, "Id", "Label");
+    }
+
+    // A category is only kept for expenses, and must be one of this customer's own categories
+    // (the id comes from the browser, so we check it rather than trust it).
+    private async Task ValidateCategoryAsync()
+    {
+        if (StatementType == nameof(StatementKind.Income)) CategoryId = null;
+        if (CategoryId != null &&
+            !await _db.Categories.AnyAsync(c => c.Id == CategoryId && c.CustomerId == CustomerId))
+        {
+            ModelState.AddModelError(nameof(CategoryId), "Select one of your categories.");
+        }
+    }
+
+    private async Task LoadCategoriesAsync()
+    {
+        var categories = await _db.Categories
+            .Where(c => c.CustomerId == CustomerId)
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+        CategoryOptions = new SelectList(categories, nameof(Category.Id), nameof(Category.Name));
     }
 }

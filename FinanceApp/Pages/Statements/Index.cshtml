@@ -67,89 +67,84 @@
 </div>
 <p class="text-muted small mb-4">Weekly, yearly and other payments are converted to an average month. One-time payments are left out of these totals, but the forecast still counts them on their date.</p>
 
-<div class="row g-4">
-    @* Left column: the add form, split into two short sections. *@
-    <div class="col-lg-5">
-        <div class="card">
-            <div class="card-body">
-                <h2 class="h5 mb-3">Add a statement</h2>
-                <form method="post" class="m-0">
-                    <input type="hidden" asp-for="AccountId" />
-
-                    <fieldset class="form-section">
-                        <legend>What is it?</legend>
-                        <div class="mb-3">
-                            <label asp-for="StatementType" class="form-label"></label>
-                            <select asp-for="StatementType" class="form-select" asp-items="Model.TypeOptions">
-                                <option value="">Choose a type</option>
-                            </select>
-                            <div class="form-text">Income adds money to the account. Every other type takes money out.</div>
-                            <span asp-validation-for="StatementType" class="text-danger"></span>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="Name" class="form-label"></label>
-                            <input asp-for="Name" class="form-control" placeholder="e.g. Salary, Rent, Netflix" />
-                            <span asp-validation-for="Name" class="text-danger"></span>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="Description" class="form-label"></label>
-                            <input asp-for="Description" class="form-control" placeholder="Anything you want to remember about it" />
-                            <span asp-validation-for="Description" class="text-danger"></span>
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="form-section">
-                        <legend>How much, and when?</legend>
-                        <div class="mb-3">
-                            <label asp-for="Balance" class="form-label"></label>
-                            <div class="input-group">
-                                <span class="input-group-text">@currency</span>
-                                <input asp-for="Balance" class="form-control" step="0.01" min="0.01" placeholder="0.00" />
-                            </div>
-                            <div class="form-text">The amount of a single payment, as a positive number.</div>
-                            <span asp-validation-for="Balance" class="text-danger"></span>
-                        </div>
-
-                        @* Two radio buttons instead of a checkbox: both choices are spelled out.
-                           They post OneTime=false or OneTime=true, which binds straight to the bool. *@
-                        <div class="mb-3">
-                            <div class="form-label">Does it repeat?</div>
-                            <div class="btn-group w-100" role="group" aria-label="Does it repeat?">
-                                <input type="radio" class="btn-check" asp-for="OneTime" value="false" id="repeatYes" />
-                                <label class="btn btn-outline-secondary" for="repeatYes">Repeats</label>
-                                <input type="radio" class="btn-check" asp-for="OneTime" value="true" id="repeatNo" />
-                                <label class="btn btn-outline-secondary" for="repeatNo">Happens once</label>
-                            </div>
-                        </div>
-
-                        <div class="mb-3" id="frequencyGroup">
-                            <label asp-for="Frequency" class="form-label"></label>
-                            <select asp-for="Frequency" class="form-select" asp-items="Model.FrequencyOptions"></select>
-                            <span asp-validation-for="Frequency" class="text-danger"></span>
-                        </div>
-                        <div class="mb-3">
-                            <label asp-for="StartDate" class="form-label" id="startDateLabel"></label>
-                            <input asp-for="StartDate" class="form-control" />
-                            <div class="form-text" id="startDateHelp"></div>
-                            <span asp-validation-for="StartDate" class="text-danger"></span>
-                        </div>
-                    </fieldset>
-
-                    <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add statement</button>
-                </form>
-            </div>
+        <div class="mb-3">
+            <label asp-for="StatementType" class="form-label"></label>
+            <select asp-for="StatementType" class="form-select" asp-items="Model.TypeOptions">
+                <option value="">Select a type</option>
+            </select>
+            <span asp-validation-for="StatementType" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <input asp-for="Description" class="form-control" />
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Balance" class="form-label"></label>
+            <input asp-for="Balance" class="form-control" />
+            <span asp-validation-for="Balance" class="text-danger"></span>
+        </div>
+        <div class="mb-3" id="categoryGroup">
+            <label asp-for="CategoryId" class="form-label"></label>
+            <select asp-for="CategoryId" class="form-select" asp-items="Model.CategoryOptions">
+                <option value="">No category</option>
+            </select>
+            <div class="form-text">Groups this expense on the <a asp-page="/Budgets/Index">Budgets</a> page and the Dashboard.</div>
+            <span asp-validation-for="CategoryId" class="text-danger"></span>
+        </div>
+        <div class="form-check mb-3">
+            <input asp-for="OneTime" class="form-check-input" />
+            <label asp-for="OneTime" class="form-check-label"></label>
+        </div>
+        <div class="mb-3" id="frequencyGroup">
+            <label asp-for="Frequency" class="form-label"></label>
+            <select asp-for="Frequency" class="form-select" asp-items="Model.FrequencyOptions">
+                <option value="">Select a frequency</option>
+            </select>
+            <span asp-validation-for="Frequency" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="StartDate" class="form-label" id="startDateLabel"></label>
+            <input asp-for="StartDate" class="form-control" />
+            <div class="form-text" id="startDateHelp">Recurring payments repeat from this date, so the forecast knows which period each one lands in.</div>
+            <span asp-validation-for="StartDate" class="text-danger"></span>
         </div>
     </div>
 
-    @* Right column: the statements on this account, money in first, then money out. *@
-    <div class="col-lg-7">
-        @foreach (var group in groups)
-        {
-            <h2 class="h5 mt-1">@group.Title</h2>
-            @if (!group.Items.Any())
+    <table class="table mt-4">
+        <thead>
+            <tr><th>Type</th><th>Category</th><th>Name</th><th>Description</th><th>Amount</th><th>Frequency</th><th>First pay date</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Model.Statements)
             {
-                <p class="text-muted mb-4">@group.Empty</p>
-                continue;
+                <tr>
+                    <td>@s.StatementType</td>
+                    <td>@(s.Category?.Name ?? (s.StatementType == "Income" ? "" : "None"))</td>
+                    <td>@s.Name</td>
+                    <td>@s.Description</td>
+                    <td>@s.Balance.ToString("C")</td>
+                    <td>@s.Frequency</td>
+                    <td>@(s.StartDate?.ToString("d") ?? "Not set")</td>
+                    <td class="text-nowrap">
+                        <a asp-page="/Statements/Edit"
+                           asp-route-accountId="@Model.AccountId"
+                           asp-route-id="@s.Id">Edit</a>
+                        |
+                        <form method="post" class="d-inline"
+                              asp-page-handler="Delete"
+                              asp-route-accountId="@Model.AccountId"
+                              asp-route-id="@s.Id"
+                              data-confirm="Delete the statement @s.Name?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 align-baseline">Delete</button>
+                        </form>
+                    </td>
+                </tr>
             }
             <div class="table-responsive mb-4">
                 <table class="table align-middle mb-0">
@@ -199,4 +194,22 @@
     </div>
 </div>
 
-<partial name="_StatementFormScript" />
+<script>
+    const oneTime = document.getElementById("OneTime");
+    const group = document.getElementById("frequencyGroup");
+    function toggleFrequency() {
+        group.style.display = oneTime.checked ? "none" : "";
+        document.getElementById("startDateLabel").textContent = oneTime.checked ? "Date" : "First pay date";
+        document.getElementById("startDateHelp").style.display = oneTime.checked ? "none" : "";
+    }
+    oneTime.addEventListener("change", toggleFrequency);
+    toggleFrequency();
+
+    // Income has no spending category, so hide the category picker when "Income" is chosen.
+    const type = document.getElementById("StatementType");
+    function toggleCategory() {
+        document.getElementById("categoryGroup").style.display = type.value === "Income" ? "none" : "";
+    }
+    type.addEventListener("change", toggleCategory);
+    toggleCategory();
+</script>

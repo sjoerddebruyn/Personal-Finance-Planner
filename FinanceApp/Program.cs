@@ -22,13 +22,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromDays(14);
         options.SlidingExpiration = true;           // each visit pushes the expiry forward
 
-        // Runs on every request that carries the cookie. If the customer was deleted from the
-        // database, throw the cookie away instead of trusting it.
+        // Runs on every request that carries the cookie. Throw the cookie away instead of
+        // trusting it if the customer was deleted, or if their password changed since this
+        // cookie was issued (the stamp no longer matches; see CustomerAuth.PasswordStamp).
         options.Events.OnValidatePrincipal = async context =>
         {
             var id = context.Principal?.GetCustomerId() ?? 0;
             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
-            if (id == 0 || !await db.Customers.AnyAsync(c => c.Id == id))
+            var customer = id == 0 ? null : await db.Customers
+                .Where(c => c.Id == id)
+                .Select(c => new { c.PasswordHash })
+                .FirstOrDefaultAsync();
+            // Cookies from before passwords existed have no stamp claim; treat that as "".
+            var cookieStamp = context.Principal?.FindFirst(CustomerAuth.PasswordStampClaim)?.Value ?? "";
+            if (customer == null || cookieStamp != CustomerAuth.PasswordStamp(customer.PasswordHash))
             {
                 context.RejectPrincipal();
                 await CustomerAuth.SignOutAsync(context.HttpContext);
@@ -45,6 +52,7 @@ builder.Services.AddRazorPages(options =>
     options.Conventions.AuthorizeFolder("/Accounts");
     options.Conventions.AuthorizeFolder("/Statements");
     options.Conventions.AuthorizeFolder("/Goals");
+    options.Conventions.AuthorizeFolder("/Budgets");
     options.Conventions.AuthorizeFolder("/Forecast");
     options.Conventions.AuthorizeFolder("/Investments");
 });

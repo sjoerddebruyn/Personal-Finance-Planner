@@ -1,0 +1,151 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Budgets";
+    var currency = System.Globalization.NumberFormatInfo.CurrentInfo.CurrencySymbol;
+}
+<div>
+    <h1>Budgets</h1>
+    <p class="lead-text">
+        Categories group your expenses (rent, groceries, streaming...) so you can see where your money goes.
+        Give a category a <strong>monthly budget</strong> to set a limit, and this page shows how much of it
+        your statements use each month. You choose a category for each expense on the
+        <a asp-page="/Statements/Index">Statements</a> page.
+    </p>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert alert-info">@Model.Message</div>
+    }
+
+    @if (!Model.Categories.Any())
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <h2 class="h5">No categories yet</h2>
+                <p class="mb-3">Start with a ready-made list (Housing, Groceries, Utilities, Transport and more) and
+                   change it to suit you, or add your own below.</p>
+                <form method="post" asp-page-handler="Defaults" asp-route-month="@Model.Month">
+                    <button type="submit" class="btn btn-primary">Add starter categories</button>
+                </form>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
+            <a class="btn btn-sm btn-outline-secondary" asp-route-month="@Model.PrevMonth" aria-label="Previous month">&larr;</a>
+            <h2 class="h4 m-0">@Model.MonthLabel</h2>
+            <a class="btn btn-sm btn-outline-secondary" asp-route-month="@Model.NextMonth" aria-label="Next month">&rarr;</a>
+            <span class="text-muted ms-auto">
+                Planned spending @Model.TotalSpent.ToString("C")
+                @if (Model.TotalBudget > 0) { <text>of @Model.TotalBudget.ToString("C") budgeted</text> }
+            </span>
+        </div>
+        <p class="form-text mt-0">
+            "Spent" adds up every expense that falls in this month: a weekly bill counts four or five times, a yearly one
+            only in the month it is paid. Recurring expenses without a first pay date count their monthly average.
+        </p>
+
+        <form method="post" asp-page-handler="Save" asp-route-month="@Model.Month">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="table-responsive">
+                <table class="table align-middle budget-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th style="width: 11rem">Monthly budget</th>
+                            <th class="text-end">Spent</th>
+                            <th style="width: 30%">Used</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Rows.Count; i++)
+                        {
+                            var row = Model.Rows[i];
+                            var spent = Model.SpentIn(row.Id);
+                            var usage = new FinanceApp.Services.CategorySpending(row.Id, row.Name, spent, row.MonthlyBudget);
+                            <tr>
+                                <td>
+                                    <input type="hidden" asp-for="Rows[i].Id" />
+                                    <input asp-for="Rows[i].Name" class="form-control form-control-sm" aria-label="Category name" />
+                                    <span asp-validation-for="Rows[i].Name" class="text-danger small"></span>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text">@currency</span>
+                                        <input asp-for="Rows[i].MonthlyBudget" class="form-control" placeholder="No limit"
+                                               aria-label="Monthly budget for @row.Name" />
+                                    </div>
+                                    <span asp-validation-for="Rows[i].MonthlyBudget" class="text-danger small"></span>
+                                </td>
+                                <td class="text-end">@spent.ToString("C")</td>
+                                <td>
+                                    @if (row.MonthlyBudget is { } budget)
+                                    {
+                                        <div class="progress" role="progressbar" aria-label="@row.Name budget used"
+                                             aria-valuenow="@usage.PercentUsed" aria-valuemin="0" aria-valuemax="100">
+                                            <div class="progress-bar @(usage.OverBudget ? "bg-danger" : "")" style="width: @usage.PercentUsed%"></div>
+                                        </div>
+                                        <div class="small @(usage.OverBudget ? "text-danger" : "text-muted")">
+                                            @(usage.OverBudget
+                                                ? $"{(spent - budget).ToString("C")} over budget"
+                                                : $"{(budget - spent).ToString("C")} left")
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="small text-muted">No budget set</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <button type="submit" form="deleteCategory" name="id" value="@row.Id"
+                                            class="btn btn-link btn-sm text-danger p-0"
+                                            data-confirm="Delete the category @row.Name? Its statements become uncategorized.">Delete</button>
+                                </td>
+                            </tr>
+                        }
+                        @if (Model.UncategorizedSpent > 0)
+                        {
+                            <tr class="text-muted">
+                                <td>@FinanceApp.Services.BudgetRules.UncategorizedName</td>
+                                <td></td>
+                                <td class="text-end">@Model.UncategorizedSpent.ToString("C")</td>
+                                <td colspan="2" class="small">
+                                    Expenses without a category. <a asp-page="/Statements/Index">Pick one on the Statements page</a>.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <button type="submit" class="btn btn-primary">Save budgets</button>
+            <span class="form-text ms-2">Leave a budget empty if you only want to track the category.</span>
+        </form>
+
+        @* Lives outside the table's form (HTML forms can't be nested). The Delete buttons above point
+           at it with form="deleteCategory" and send the category id as their value. *@
+        <form id="deleteCategory" method="post" asp-page-handler="Delete" asp-route-month="@Model.Month"></form>
+    }
+
+    <h2 class="h4 mt-5">Add a category</h2>
+    <form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-start">
+        <div class="col-sm-5">
+            <label asp-for="NewName" class="form-label"></label>
+            <input asp-for="NewName" class="form-control" placeholder="e.g. Pets" />
+            <span asp-validation-for="NewName" class="text-danger"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="NewBudget" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text">@currency</span>
+                <input asp-for="NewBudget" class="form-control" placeholder="Optional" />
+            </div>
+            <span asp-validation-for="NewBudget" class="text-danger"></span>
+        </div>
+        <div class="col-sm-3 align-self-end">
+            <button type="submit" class="btn btn-primary w-100">Add category</button>
+        </div>
+    </form>
+</div>

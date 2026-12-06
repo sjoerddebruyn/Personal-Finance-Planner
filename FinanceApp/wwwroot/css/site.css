@@ -115,6 +115,12 @@ a {
   font-size: .9rem;
 }
 
+a.nav-user:hover,
+a.nav-user:focus {
+  color: var(--fa-cream);
+  text-decoration: underline !important;
+}
+
 .app-footer {
   border-top: 1px solid var(--fa-border);
   color: var(--fa-slate);
@@ -245,6 +251,9 @@ a {
   --bs-progress-bg: var(--fa-sand-soft);
   --bs-progress-bar-bg: var(--fa-taupe);
 }
+
+/* Spending in a category without a budget: a lighter bar, since there is no limit to measure against. */
+.progress-bar.bar-unbudgeted { background-color: var(--fa-sand); }
 
 .text-muted { color: var(--bs-secondary-color) !important; }
 
