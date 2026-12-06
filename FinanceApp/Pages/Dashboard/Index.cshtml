@@ -102,6 +102,8 @@
                         </div>
                         <div class="small text-muted">
                             @(g.Balance >= g.GoalVal ? "Reached" : $"{(g.GoalVal - g.Balance).ToString("C")} to go")
+                            @if (g.Account != null) { <text>· held in @g.Account.Name</text> }
+                            @if (g.ContributionPercent > 0) { <text>· @g.ContributionPercent.ToString("0.##")% of each paycheck</text> }
                         </div>
                     </div>
                 }

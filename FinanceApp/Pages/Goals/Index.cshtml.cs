@@ -1,10 +1,11 @@
-using System.ComponentModel.DataAnnotations;
 using FinanceApp.Data;
 using FinanceApp.Models;
 using FinanceApp.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
+
 namespace FinanceApp.Pages.Goals;
 
 public class IndexModel : PageModel
@@ -18,73 +19,94 @@ public class IndexModel : PageModel
     public int CustomerId { get; set; }
 
     [BindProperty]
-    public string Name { get; set; }
+    public GoalInput Input { get; set; } = new();
 
     [BindProperty]
-    public string Description { get; set; }
+    public decimal? Paycheck { get; set; }
 
-    [BindProperty]
-    public decimal GoalVal { get; set; }
+    [TempData]
+    public string? Message { get; set; }
 
-    [BindProperty]
-    public decimal Balance { get; set; }
-
-    [BindProperty]
-    public string Account { get; set; }
-
-    public decimal TotalFor(string type) => NetWorth.TotalFor(Accounts, type);
-    public decimal TotalNetworth() => NetWorth.Total(Accounts);
-    public decimal TotalAssests() => NetWorth.TotalAssets(Accounts);
-
-    // not initially binded to an account, but will have its own statement which can have an account
-
+    public Customer? Customer { get; set; }
     public List<Account> Accounts { get; set; } = new();
     public List<Goal> Goals { get; set; } = new();
 
-    public async Task<IActionResult> OnGetAsync(){
-        if (CustomerId == 0)
-        {
-            return RedirectToPage("/Customers/Index");
-        }
+    public IEnumerable<Account> GoalAccounts => Accounts.Where(GoalAllocation.CanHoldGoals);
+    public decimal Allocated(Account a) => GoalAllocation.Allocated(a.Id, Goals);
+    public decimal Available(Account a) => GoalAllocation.Available(a, Goals);
+    public decimal TotalPercent => Goals.Sum(g => g.ContributionPercent);
+    public SelectList AccountOptions => GoalInput.AccountOptions(Accounts, Goals);
 
-        Goals = await _db.Goals
-            .Where(g => g.CustomerId == CustomerId)
-            .ToListAsync();
-        
-        Accounts = await _db.Accounts
-        .Where(a => a.CustomerId == CustomerId)
-        .ToListAsync();
-
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (!await LoadAsync()) return RedirectToPage("/Customers/Index");
         return Page();
     }
 
     public async Task<IActionResult> OnPostAddAsync()
     {
-        if (!ModelState.IsValid)
-        {
-            Goals = await _db.Goals
-                .Where(g => g.CustomerId == CustomerId)
-                .ToListAsync();
+        if (!await LoadAsync()) return RedirectToPage("/Customers/Index");
 
-            Accounts = await _db.Accounts
-            .Where(a => a.CustomerId == CustomerId)
-            .ToListAsync();
+        ModelState.Remove(nameof(Paycheck));
+        Input.Validate(ModelState, nameof(Input), Accounts, Goals);
+        if (!ModelState.IsValid) return Page();
+
+        var goal = new Goal { CustomerId = CustomerId };
+        Input.ApplyTo(goal);
+        _db.Goals.Add(goal);
+        await _db.SaveChangesAsync();
+
+        Message = $"Added goal \"{goal.Name}\".";
+        return RedirectToPage(new { customerId = CustomerId });
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int goalId)
+    {
+        var goal = await _db.Goals.FirstOrDefaultAsync(g => g.Id == goalId && g.CustomerId == CustomerId);
+        if (goal != null)
+        {
+            _db.Goals.Remove(goal);
+            await _db.SaveChangesAsync();
+            Message = $"Deleted goal \"{goal.Name}\". Its {goal.Balance:C} is free again.";
+        }
+        return RedirectToPage(new { customerId = CustomerId });
+    }
+
+    public async Task<IActionResult> OnPostSplitAsync()
+    {
+        if (!await LoadAsync()) return RedirectToPage("/Customers/Index");
+
+        ModelState.Clear();
+        if (Paycheck is not > 0)
+        {
+            ModelState.AddModelError(nameof(Paycheck), "Enter the paycheck amount.");
+            return Page();
+        }
+        if (!Goals.Any(g => g.ContributionPercent > 0 && g.AccountId != null))
+        {
+            ModelState.AddModelError(nameof(Paycheck), "Give at least one goal a % of each paycheck first.");
             return Page();
         }
 
-        // validation check to ensure no overdraft on account by request
-        // could be an idea to create statements that auto contribute to the goals
-        // just would be weird if a goal is complete or deleted
-
-        _db.Goals.Add(new Goal{
-            Name = Name,
-            Description = Description,
-            GoalVal = GoalVal,
-            Balance = Balance, 
-            CustomerId = CustomerId
-            });
+        var result = GoalAllocation.SplitPaycheck(Paycheck.Value, Goals, Accounts);
         await _db.SaveChangesAsync();
 
-        return RedirectToPage(new {customerId = CustomerId});
+        var parts = result.Shares.Select(s => s.Added < s.Requested
+            ? $"{s.Goal.Name} +{s.Added:C} (of {s.Requested:C}: {(s.Goal.Balance >= s.Goal.GoalVal ? "goal reached" : "not enough free in the account")})"
+            : $"{s.Goal.Name} +{s.Added:C}");
+        Message = $"Split {Paycheck.Value:C}: {string.Join("; ", parts)}. Not assigned to a goal: {result.Unassigned:C}.";
+        return RedirectToPage(new { customerId = CustomerId });
+    }
+
+    // Loads the customer with their accounts and goals. Goals are tracked so a paycheck split can save them.
+    private async Task<bool> LoadAsync()
+    {
+        if (CustomerId == 0) return false;
+        Customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == CustomerId);
+        if (Customer == null) return false;
+
+        Accounts = await _db.Accounts.Where(a => a.CustomerId == CustomerId).ToListAsync();
+        Goals = await _db.Goals.Where(g => g.CustomerId == CustomerId).OrderBy(g => g.Id).ToListAsync();
+        return true;
     }
 }

@@ -57,7 +57,7 @@ public class IndexModel : PageModel
         if (Customer == null) return RedirectToPage("/Customers/Index");
 
         Accounts = await _db.Accounts.Where(a => a.CustomerId == CustomerId).ToListAsync();
-        Goals = await _db.Goals.Where(g => g.CustomerId == CustomerId).ToListAsync();
+        Goals = await _db.Goals.Include(g => g.Account).Where(g => g.CustomerId == CustomerId).ToListAsync();
         Statements = await _db.Statements.Where(s => s.CustomerId == CustomerId).ToListAsync();
         return Page();
     }

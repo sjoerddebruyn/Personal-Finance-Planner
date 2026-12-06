@@ -1,0 +1,48 @@
+@page
+@model EditModel
+@{
+    ViewData["Title"] = "Edit goal";
+}
+
+<div>
+    <h1>Edit goal</h1>
+    <form method="post">
+        <input type="hidden" asp-for="CustomerId" />
+        <input type="hidden" asp-for="GoalId" />
+        <div class="mb-3">
+            <label asp-for="Input.Name" class="form-label"></label>
+            <input asp-for="Input.Name" class="form-control" />
+            <span asp-validation-for="Input.Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.Description" class="form-label"></label>
+            <input asp-for="Input.Description" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.AccountId" class="form-label"></label>
+            <select asp-for="Input.AccountId" asp-items="Model.AccountOptions" class="form-select">
+                <option value="">Select an account</option>
+            </select>
+            <span asp-validation-for="Input.AccountId" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="Input.GoalVal" class="form-label"></label>
+                <input asp-for="Input.GoalVal" class="form-control" step="0.01" min="0" />
+                <span asp-validation-for="Input.GoalVal" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="Input.Balance" class="form-label"></label>
+                <input asp-for="Input.Balance" class="form-control" step="0.01" min="0" />
+                <span asp-validation-for="Input.Balance" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="Input.ContributionPercent" class="form-label"></label>
+                <input asp-for="Input.ContributionPercent" class="form-control" step="0.01" min="0" max="100" />
+                <span asp-validation-for="Input.ContributionPercent" class="text-danger"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-link" asp-page="Index" asp-route-customerId="@Model.CustomerId">Cancel</a>
+    </form>
+</div>

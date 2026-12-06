@@ -5,7 +5,7 @@ namespace FinanceApp.Services;
 // Shared net-worth math, used by the Accounts, Goals and Dashboard pages.
 public static class NetWorth
 {
-    public static readonly string[] AssetTypes = { "Checking", "Savings", "Investment", "Retirement" };
+    public static readonly string[] AssetTypes = GoalAllocation.AssetTypes;
     public static readonly string[] LiabilityTypes = { "Credit", "Loan" };
 
     public static bool IsLiability(string accountType) => LiabilityTypes.Contains(accountType);
