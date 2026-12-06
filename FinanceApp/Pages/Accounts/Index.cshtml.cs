@@ -11,7 +11,7 @@ namespace FinanceApp.Pages.Accounts;
 
 public enum AccountKind {Checking, Savings, Credit, Investment, Loan, Retirement}
 
-public class IndexModel : PageModel
+public class IndexModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public IndexModel(AppDbContext db)
@@ -19,10 +19,7 @@ public class IndexModel : PageModel
         _db = db;
     }
 
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
-
-    [BindProperty, Required]
+    [BindProperty, Required, Display(Name = "Account type")]
     public string AccountType {get; set;}
 
     [BindProperty, Required]
@@ -34,11 +31,11 @@ public class IndexModel : PageModel
     [BindProperty, Required]
     public decimal Balance {get; set;}
     
-    [BindProperty, Required]
+    [BindProperty, Required, DataType(DataType.Date), Display(Name = "Opened on")]
     // add in a base year or range of years
-    public DateTime OpenedOn {get; set;}
+    public DateTime OpenedOn {get; set;} = DateTime.Today;
 
-    [BindProperty, Required]
+    [BindProperty, Required, Display(Name = "Rate (%)")]
     public decimal Rate {get; set;}
 
     public decimal TotalFor(string type) => NetWorth.TotalFor(Accounts, type);
@@ -51,12 +48,7 @@ public class IndexModel : PageModel
     public SelectList AccountOptions => new(Enum.GetNames<AccountKind>());
 
     public async Task<IActionResult> OnGetAsync()
-    {    
-        if (CustomerId == 0)
-        {
-            return RedirectToPage("/Customers/Index");
-        }
-
+    {
         Accounts = await _db.Accounts
             .Where(a => a.CustomerId == CustomerId)
             .ToListAsync();
@@ -85,7 +77,7 @@ public class IndexModel : PageModel
             });
         await _db.SaveChangesAsync();
 
-        return RedirectToPage(new { customerId = CustomerId });    
+        return RedirectToPage();    
     }
 
     // Deletes the account and the statements attached to it.
@@ -101,6 +93,6 @@ public class IndexModel : PageModel
             await _db.SaveChangesAsync();
         }
 
-        return RedirectToPage(new { customerId = CustomerId });
+        return RedirectToPage();
     }
 }

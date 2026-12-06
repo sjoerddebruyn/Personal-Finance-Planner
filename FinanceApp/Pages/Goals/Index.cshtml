@@ -18,7 +18,7 @@
     @if (!Model.GoalAccounts.Any())
     {
         <p>You have no checking, savings, investment or retirement accounts yet.
-           <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Add an account</a> to start setting money aside.</p>
+           <a asp-page="/Accounts/Index">Add an account</a> to start setting money aside.</p>
     }
     else
     {
@@ -80,8 +80,8 @@
                         </p>
                     </div>
                     <div class="d-flex gap-2">
-                        <a class="btn btn-sm btn-outline-secondary" asp-page="Edit" asp-route-customerId="@Model.CustomerId" asp-route-goalId="@g.Id">Edit</a>
-                        <form method="post" asp-page-handler="Delete" asp-route-customerId="@Model.CustomerId" asp-route-goalId="@g.Id">
+                        <a class="btn btn-sm btn-outline-secondary" asp-page="Edit" asp-route-goalId="@g.Id">Edit</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-goalId="@g.Id">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
                         </form>
                     </div>
@@ -98,7 +98,6 @@
     <p>Each goal gets its % of the paycheck, up to what it still needs and what its account has free.
        Your goals take @Model.TotalPercent.ToString("0.##")% of each paycheck in total (at most 100%).</p>
     <form method="post" class="row g-2 align-items-start mb-4">
-        <input type="hidden" asp-for="CustomerId" />
         <div class="col-auto">
             <label asp-for="Paycheck" class="visually-hidden">Paycheck amount</label>
             <input asp-for="Paycheck" class="form-control" placeholder="Paycheck amount" step="0.01" min="0" />
@@ -111,7 +110,6 @@
 
     <h2 class="h4 mt-4">Add a goal</h2>
     <form method="post">
-        <input type="hidden" asp-for="CustomerId" />
         <div class="mb-3">
             <label asp-for="Input.Name" class="form-label"></label>
             <input asp-for="Input.Name" class="form-control" />
@@ -149,6 +147,6 @@
     </form>
 
     <p class="mt-4">
-        <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
+        <a asp-page="/Accounts/Index">Back to accounts</a>
     </p>
 </div>

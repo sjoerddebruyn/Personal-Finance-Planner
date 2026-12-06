@@ -1,9 +1,89 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Home";
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-</div>
+@* Everything inside this section is placed by the layout above the normal content column,
+   so the hero can stretch the full width of the window. *@
+@section Hero {
+    <section class="hero">
+        <div class="container position-relative">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-7">
+                    <div class="hero-eyebrow">Personal finance planner</div>
+                    <h1>See where your money is, and where it's heading.</h1>
+                    <p class="hero-lead">
+                        Track every account in one place, set money aside for the goals that matter,
+                        and forecast your balances week by week or month by month.
+                    </p>
+                    <div class="d-flex flex-wrap gap-3 mt-4">
+                        @if (signedIn)
+                        {
+                            <a class="btn btn-sand btn-lg px-4" asp-page="/Dashboard/Index">Go to your dashboard</a>
+                            <a class="btn btn-outline-sand btn-lg px-4" asp-page="/Forecast/Index">Run a forecast</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-sand btn-lg px-4" asp-page="/Auth/Register">Create an account</a>
+                            <a class="btn btn-outline-sand btn-lg px-4" asp-page="/Auth/Login">Sign in</a>
+                        }
+                    </div>
+                </div>
+                <div class="col-lg-5 d-none d-lg-block">
+                    <div class="hero-panel" aria-hidden="true">
+                        <div class="label">Net worth</div>
+                        <div class="value mb-3">$48,250.00</div>
+                        <svg viewBox="0 0 300 80" class="w-100 mb-4" preserveAspectRatio="none">
+                            <polyline fill="none" stroke="#CBBBA0" stroke-width="2.5" stroke-linejoin="round"
+                                      points="0,62 30,58 60,60 90,48 120,50 150,40 180,36 210,30 240,24 270,18 300,12" />
+                        </svg>
+                        <div class="goal-row d-flex justify-content-between mb-1"><span>Emergency fund</span><span>72%</span></div>
+                        <div class="progress mb-3"><div class="progress-bar" style="width:72%"></div></div>
+                        <div class="goal-row d-flex justify-content-between mb-1"><span>Summer trip</span><span>40%</span></div>
+                        <div class="progress"><div class="progress-bar" style="width:40%"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="py-4">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h3" /></svg>
+                    </span>
+                    <h2 class="h5">Track your accounts</h2>
+                    <p class="text-muted mb-0">Checking, savings, investments, credit and loans, with your net worth worked out for you.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r=".8" fill="currentColor" /></svg>
+                    </span>
+                    <h2 class="h5">Fund your goals</h2>
+                    <p class="text-muted mb-0">Earmark part of an account for each goal and split every paycheck by the percentages you choose.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <span class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8" /><path d="M15 7h5v5" /></svg>
+                    </span>
+                    <h2 class="h5">Forecast ahead</h2>
+                    <p class="text-muted mb-0">Project balances using real pay dates and interest, period by period, before you commit.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

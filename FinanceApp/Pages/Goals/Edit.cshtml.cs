@@ -7,16 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Pages.Goals;
 
-public class EditModel : PageModel
+public class EditModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public EditModel(AppDbContext db)
     {
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public int GoalId { get; set; }
@@ -32,14 +29,14 @@ public class EditModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (!await LoadAsync()) return RedirectToPage("Index", new { customerId = CustomerId });
+        if (!await LoadAsync()) return RedirectToPage("Index");
         Input = GoalInput.From(Goal);
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (!await LoadAsync()) return RedirectToPage("Index", new { customerId = CustomerId });
+        if (!await LoadAsync()) return RedirectToPage("Index");
 
         Input.Validate(ModelState, nameof(Input), Accounts, Goals, GoalId);
         if (!ModelState.IsValid) return Page();
@@ -48,7 +45,7 @@ public class EditModel : PageModel
         await _db.SaveChangesAsync();
 
         TempData["Message"] = $"Saved goal \"{Goal.Name}\".";
-        return RedirectToPage("Index", new { customerId = CustomerId });
+        return RedirectToPage("Index");
     }
 
     // Loads the goal only if it belongs to this customer, plus the customer's accounts and goals.

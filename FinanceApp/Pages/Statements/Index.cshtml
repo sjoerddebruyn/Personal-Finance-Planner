@@ -1,12 +1,26 @@
 @page
 @model IndexModel
+@{
+    ViewData["Title"] = "Statements";
+}
 <div>
     <h2>Statements</h2>
     <p>Enter your statements here, this includes any monthly rent or income</p>
-    <p><strong>Account:</strong> @Model.Account?.Name (@Model.Account?.AccountType, @Model.Account?.Balance.ToString("C"))</p>
+    <form method="get" class="row g-2 align-items-center mb-3">
+        <div class="col-auto"><label for="accountPicker" class="col-form-label fw-semibold">Account</label></div>
+        <div class="col-auto">
+            <select id="accountPicker" name="accountId" class="form-select" onchange="this.form.submit()">
+                @foreach (var a in Model.AccountChoices)
+                {
+                    <option value="@a.Id" selected="@(a.Id == Model.AccountId)">@a.Name (@a.AccountType)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto text-muted">Balance @Model.Account?.Balance.ToString("C")</div>
+        <noscript><div class="col-auto"><button class="btn btn-outline-secondary">Show</button></div></noscript>
+    </form>
 
     <form method="post">
-        <input type="hidden" asp-for="CustomerId" />
         <input type="hidden" asp-for="AccountId" />
 
         <div class="mb-3">
@@ -67,13 +81,11 @@
                     <td>@(s.StartDate?.ToString("d") ?? "Not set")</td>
                     <td class="text-nowrap">
                         <a asp-page="/Statements/Edit"
-                           asp-route-customerId="@Model.CustomerId"
                            asp-route-accountId="@Model.AccountId"
                            asp-route-id="@s.Id">Edit</a>
                         |
                         <form method="post" class="d-inline"
                               asp-page-handler="Delete"
-                              asp-route-customerId="@Model.CustomerId"
                               asp-route-accountId="@Model.AccountId"
                               asp-route-id="@s.Id"
                               data-confirm="Delete the statement @s.Name?">
@@ -85,7 +97,7 @@
         </tbody>
     </table>
 
-    <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
+    <a asp-page="/Accounts/Index">Back to accounts</a>
 </div>
 
 <script>

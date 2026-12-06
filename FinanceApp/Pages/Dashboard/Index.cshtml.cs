@@ -9,16 +9,13 @@ namespace FinanceApp.Pages.Dashboard;
 
 public record TypeTotal(string Type, decimal Total, bool Liability);
 
-public class IndexModel : PageModel
+public class IndexModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public IndexModel(AppDbContext db)
     {
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     public Customer? Customer { get; set; }
     public List<Account> Accounts { get; set; } = new();
@@ -51,10 +48,8 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        if (CustomerId == 0) return RedirectToPage("/Customers/Index");
-
         Customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == CustomerId);
-        if (Customer == null) return RedirectToPage("/Customers/Index");
+        if (Customer == null) return RedirectToPage("/Auth/Login");
 
         Accounts = await _db.Accounts.Where(a => a.CustomerId == CustomerId).ToListAsync();
         Goals = await _db.Goals.Include(g => g.Account).Where(g => g.CustomerId == CustomerId).ToListAsync();

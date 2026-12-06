@@ -1,5 +1,23 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
+@{
+    // Is anyone signed in? HttpContext.User is filled from the auth cookie on every request.
+    var signedIn = User.Identity?.IsAuthenticated == true;
+
+    // The page being shown, e.g. "/Goals/Index". Used to highlight the current tab.
+    var currentPage = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    string Active(string folder) => currentPage.StartsWith(folder) ? "active" : "";
+
+    // The customer-specific tabs. They are only rendered when someone is signed in.
+    var customerTabs = new[]
+    {
+        ("Dashboard", "/Dashboard/Index", "/Dashboard"),
+        ("Accounts", "/Accounts/Index", "/Accounts"),
+        ("Statements", "/Statements/Index", "/Statements"),
+        ("Goals", "/Goals/Index", "/Goals"),
+        ("Forecast", "/Forecast/Index", "/Forecast"),
+    };
+}
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,51 +25,64 @@
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/FinanceApp.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-md navbar-dark app-nav">
             <div class="container">
-                <a class="navbar-brand" asp-area="" asp-page="/Index">FinanceApp</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <a class="navbar-brand" asp-page="/Index"><span class="brand-mark" aria-hidden="true"></span>FinanceApp</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Index">Home</a>
+                            <a class="nav-link @(currentPage == "/Index" ? "active" : "")" asp-page="/Index">Home</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Privacy">Privacy</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Customers/Index">Customers</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Accounts/Index">Accounts</a>
-                        </li>
-                            <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Statements/Index">Statements</a>
-                        </li>
-                        <li>
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Goals/Index">Goals</a>
-                        </li>
+                        @if (signedIn)
+                        {
+                            foreach (var (label, pagePath, folder) in customerTabs)
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link @Active(folder)" asp-page="@pagePath">@label</a>
+                                </li>
+                            }
+                        }
                     </ul>
+
+                    @if (signedIn)
+                    {
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="nav-user">@User.Identity!.Name</span>
+                            <form method="post" asp-page="/Auth/Logout" class="m-0">
+                                <button type="submit" class="btn btn-sm btn-outline-sand">Sign out</button>
+                            </form>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center gap-2">
+                            <a class="nav-link px-2 @Active("/Auth/Login")" asp-page="/Auth/Login">Sign in</a>
+                            <a class="btn btn-sm btn-sand" asp-page="/Auth/Register">Create account</a>
+                        </div>
+                    }
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - FinanceApp - <a asp-area="" asp-page="/Privacy">Privacy</a>
+    @* Full-width area above the normal content column. Only the home page fills it (with the hero). *@
+    @await RenderSectionAsync("Hero", required: false)
+
+    <main role="main" class="container app-main">
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        <div class="container d-flex justify-content-between">
+            <span>&copy; 2026 FinanceApp</span>
+            <a asp-page="/Privacy">Privacy</a>
         </div>
     </footer>
 

@@ -7,7 +7,6 @@
 <div>
     <h1>Edit goal</h1>
     <form method="post">
-        <input type="hidden" asp-for="CustomerId" />
         <input type="hidden" asp-for="GoalId" />
         <div class="mb-3">
             <label asp-for="Input.Name" class="form-label"></label>
@@ -43,6 +42,6 @@
             </div>
         </div>
         <button type="submit" class="btn btn-primary">Save</button>
-        <a class="btn btn-link" asp-page="Index" asp-route-customerId="@Model.CustomerId">Cancel</a>
+        <a class="btn btn-link" asp-page="Index">Cancel</a>
     </form>
 </div>

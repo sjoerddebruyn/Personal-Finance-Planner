@@ -7,16 +7,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FinanceApp.Pages.Accounts;
 
-public class EditModel : PageModel
+public class EditModel : CustomerPageModel
 {
     private readonly AppDbContext _db;
     public EditModel(AppDbContext db)
     {
         _db = db;
     }
-
-    [BindProperty(SupportsGet = true)]
-    public int CustomerId { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public int Id { get; set; }
@@ -47,7 +44,7 @@ public class EditModel : PageModel
             .FirstOrDefaultAsync(a => a.Id == Id && a.CustomerId == CustomerId);
         if (account == null)
         {
-            return RedirectToPage("/Accounts/Index", new { customerId = CustomerId });
+            return RedirectToPage("/Accounts/Index");
         }
 
         AccountType = account.AccountType;
@@ -65,7 +62,7 @@ public class EditModel : PageModel
             .FirstOrDefaultAsync(a => a.Id == Id && a.CustomerId == CustomerId);
         if (account == null)
         {
-            return RedirectToPage("/Accounts/Index", new { customerId = CustomerId });
+            return RedirectToPage("/Accounts/Index");
         }
 
         if (!ModelState.IsValid)
@@ -81,6 +78,6 @@ public class EditModel : PageModel
         account.OpenedOn = OpenedOn;
         await _db.SaveChangesAsync();
 
-        return RedirectToPage("/Accounts/Index", new { customerId = CustomerId });
+        return RedirectToPage("/Accounts/Index");
     }
 }
