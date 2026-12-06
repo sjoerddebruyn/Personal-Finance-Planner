@@ -1,71 +1,154 @@
 @page
 @model IndexModel
+@{
+    ViewData["Title"] = "Goals";
+}
 
 <div>
-    <div role="main" class="pb-3">
-        <h1>Goals</h1>
-        <p>On this page, you are able to divide your networth into goals.</p>
-        <p><b>This will not impact the value in your accounts and you may move the money between goals freely</b></p>
-    </div>
-        <div name="Assets">
-        <p><strong>Total Assests: @Model.TotalAssests().ToString("C")</strong></p>
-        <p>Total Savings: @Model.TotalFor("Savings").ToString("C")</p>
-        <p>Total Checking: @Model.TotalFor("Checking").ToString("C")</p>
-    </div>
-    <form method="post">
-        <input type="hidden" asp-for="CustomerId">
-        <div class="mb-3">
-            <label asp-for="Name" class="form-label"></label>
-            <input asp-for="Name" class="form-control" />
-            <span asp-validation-for="Name" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Description" class="form-label"></label>
-            <input asp-for="Description" class="form-control" />
-            <span asp-validation-for="Description" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="GoalVal" class="form-label"></label>
-            <input asp-for="GoalVal" class="form-control" />
-            <span asp-validation-for="GoalVal" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Balance" class="form-label"></label>
-            <input asp-for="Balance" class="form-control" />
-            <span asp-validation-for="Balance" class="text-danger"></span>
-        </div>
-        <div class="mb-3">
-            <label asp-for="Account" class="form-label"></label>
-            <input asp-for="Account" class="form-control" />
-            <span asp-validation-for="Account" class="text-danger"></span>
-        </div>
-        <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add goal</button>
-        </button>
-    </form>
-    <!-- <table>
-        <thead> 
-            <tr><th>Name</th><th>Description</th><th>Goal</th><th>Current Balance</th></tr>
-        </thead>
-        <tbody>
-            @foreach(var g in Model.Goals){
-                <tr>
-                    <td>@g.Name</td>
-                    <td>@g.Description</td>
-                    <td>@g.GoalVal.ToString("C")</td>
-                    <td>@g.Balance.ToString("C")</td>
-                    <td><progress value="@g.Balance" max=""></progress></td>
-                </tr>
-            }
-        </tbody>
-    </table> -->
+    <h1>Goals</h1>
+    <p>Set money from your accounts aside for goals. Goals do not move money: they earmark part of an account's balance,
+       so the goals on an account can never add up to more than what is in it.</p>
 
-    @foreach(var g in Model.Goals){
-        <div>
-            <h2>@g.Name</h2>
-            <p>@g.Description</p>
-            
-            <progress value="@g.Balance" max="@g.GoalVal"></progress>
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="alert alert-info">@Model.Message</div>
+    }
+
+    <h2 class="h4 mt-4">Accounts</h2>
+    @if (!Model.GoalAccounts.Any())
+    {
+        <p>You have no checking, savings, investment or retirement accounts yet.
+           <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Add an account</a> to start setting money aside.</p>
+    }
+    else
+    {
+        <table class="table">
+            <thead>
+                <tr><th>Account</th><th>Balance</th><th>Set aside for goals</th><th>Free</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model.GoalAccounts)
+                {
+                    var allocated = Model.Allocated(a);
+                    <tr class="@(allocated > a.Balance ? "table-danger" : "")">
+                        <td>@(string.IsNullOrWhiteSpace(a.Name) ? a.AccountType : a.Name) <span class="text-muted">(@a.AccountType)</span></td>
+                        <td>@a.Balance.ToString("C")</td>
+                        <td>@allocated.ToString("C")</td>
+                        <td>
+                            @Model.Available(a).ToString("C")
+                            @if (allocated > a.Balance)
+                            {
+                                <div class="small text-danger">Goals exceed the balance by @((allocated - a.Balance).ToString("C")). Lower a goal's amount.</div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <h2 class="h4 mt-4">Your goals</h2>
+    @if (!Model.Goals.Any())
+    {
+        <p>No goals yet.</p>
+    }
+    @foreach (var g in Model.Goals)
+    {
+        var pct = g.GoalVal > 0 ? Math.Min(100, g.Balance / g.GoalVal * 100) : 0;
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h3 class="h5 mb-1">@g.Name</h3>
+                        @if (!string.IsNullOrWhiteSpace(g.Description))
+                        {
+                            <p class="mb-1">@g.Description</p>
+                        }
+                        <p class="mb-1 small text-muted">
+                            @if (g.Account != null)
+                            {
+                                <span>From @(string.IsNullOrWhiteSpace(g.Account.Name) ? g.Account.AccountType : g.Account.Name)</span>
+                            }
+                            else
+                            {
+                                <span class="text-warning">No account linked. Edit this goal to pick one.</span>
+                            }
+                            @if (g.ContributionPercent > 0)
+                            {
+                                <span> · @g.ContributionPercent.ToString("0.##")% of each paycheck</span>
+                            }
+                        </p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-secondary" asp-page="Edit" asp-route-customerId="@Model.CustomerId" asp-route-goalId="@g.Id">Edit</a>
+                        <form method="post" asp-page-handler="Delete" asp-route-customerId="@Model.CustomerId" asp-route-goalId="@g.Id">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="progress mt-2" role="progressbar" aria-valuenow="@pct.ToString("0")" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar @(pct >= 100 ? "bg-success" : "")" style="width: @pct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                </div>
+                <p class="small mt-1 mb-0">@g.Balance.ToString("C") of @g.GoalVal.ToString("C") (@pct.ToString("0")%)</p>
+            </div>
         </div>
     }
-    <a asp-page="/Customers/Index">Back to customers</a>
+
+    <h2 class="h4 mt-4">Split a paycheck</h2>
+    <p>Each goal gets its % of the paycheck, up to what it still needs and what its account has free.
+       Your goals take @Model.TotalPercent.ToString("0.##")% of each paycheck in total (at most 100%).</p>
+    <form method="post" class="row g-2 align-items-start mb-4">
+        <input type="hidden" asp-for="CustomerId" />
+        <div class="col-auto">
+            <label asp-for="Paycheck" class="visually-hidden">Paycheck amount</label>
+            <input asp-for="Paycheck" class="form-control" placeholder="Paycheck amount" step="0.01" min="0" />
+            <span asp-validation-for="Paycheck" class="text-danger"></span>
+        </div>
+        <div class="col-auto">
+            <button type="submit" asp-page-handler="Split" class="btn btn-secondary">Split paycheck</button>
+        </div>
+    </form>
+
+    <h2 class="h4 mt-4">Add a goal</h2>
+    <form method="post">
+        <input type="hidden" asp-for="CustomerId" />
+        <div class="mb-3">
+            <label asp-for="Input.Name" class="form-label"></label>
+            <input asp-for="Input.Name" class="form-control" />
+            <span asp-validation-for="Input.Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.Description" class="form-label"></label>
+            <input asp-for="Input.Description" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Input.AccountId" class="form-label"></label>
+            <select asp-for="Input.AccountId" asp-items="Model.AccountOptions" class="form-select">
+                <option value="">Select an account</option>
+            </select>
+            <span asp-validation-for="Input.AccountId" class="text-danger"></span>
+        </div>
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <label asp-for="Input.GoalVal" class="form-label"></label>
+                <input asp-for="Input.GoalVal" class="form-control" step="0.01" min="0" />
+                <span asp-validation-for="Input.GoalVal" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="Input.Balance" class="form-label"></label>
+                <input asp-for="Input.Balance" class="form-control" step="0.01" min="0" />
+                <span asp-validation-for="Input.Balance" class="text-danger"></span>
+            </div>
+            <div class="col-md-4 mb-3">
+                <label asp-for="Input.ContributionPercent" class="form-label"></label>
+                <input asp-for="Input.ContributionPercent" class="form-control" step="0.01" min="0" max="100" />
+                <span asp-validation-for="Input.ContributionPercent" class="text-danger"></span>
+            </div>
+        </div>
+        <button type="submit" asp-page-handler="Add" class="btn btn-primary">Add goal</button>
+    </form>
+
+    <p class="mt-4">
+        <a asp-page="/Accounts/Index" asp-route-customerId="@Model.CustomerId">Back to accounts</a>
+    </p>
 </div>
