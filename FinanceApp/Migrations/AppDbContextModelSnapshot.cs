@@ -54,6 +54,29 @@ namespace FinanceApp.Migrations
                     b.ToTable("Accounts");
                 });
 
+            modelBuilder.Entity("FinanceApp.Models.Category", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal?>("MonthlyBudget")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.ToTable("Categories");
+                });
+
             modelBuilder.Entity("FinanceApp.Models.Customer", b =>
                 {
                     b.Property<int>("Id")
@@ -123,6 +146,9 @@ namespace FinanceApp.Migrations
                     b.Property<decimal>("Balance")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("CustomerId")
                         .HasColumnType("INTEGER");
 
@@ -150,12 +176,25 @@ namespace FinanceApp.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("CustomerId");
 
                     b.ToTable("Statements");
                 });
 
             modelBuilder.Entity("FinanceApp.Models.Account", b =>
+                {
+                    b.HasOne("FinanceApp.Models.Customer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+                });
+
+            modelBuilder.Entity("FinanceApp.Models.Category", b =>
                 {
                     b.HasOne("FinanceApp.Models.Customer", "Customer")
                         .WithMany()
@@ -186,11 +225,18 @@ namespace FinanceApp.Migrations
 
             modelBuilder.Entity("FinanceApp.Models.Statement", b =>
                 {
+                    b.HasOne("FinanceApp.Models.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("FinanceApp.Models.Customer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Category");
 
                     b.Navigation("Customer");
                 });

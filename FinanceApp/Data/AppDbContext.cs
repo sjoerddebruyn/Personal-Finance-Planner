@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Statement> Statements => Set<Statement>();
     public DbSet<Goal> Goals => Set<Goal>();
+    public DbSet<Category> Categories => Set<Category>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -21,6 +22,13 @@ public class AppDbContext : DbContext
             .HasOne(g => g.Account)
             .WithMany()
             .HasForeignKey(g => g.AccountId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Same idea for categories: deleting one leaves its statements in place, uncategorized.
+        modelBuilder.Entity<Statement>()
+            .HasOne(s => s.Category)
+            .WithMany()
+            .HasForeignKey(s => s.CategoryId)
             .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -16,6 +16,10 @@ public class Statement{
     // null means unknown: the forecast then anchors it on the forecast start date
     public DateTime? StartDate {get; set;}
 
+    // spending category (Groceries, Housing...). Only used for expenses; null means uncategorized
+    public int? CategoryId {get; set;}
+    public Category? Category {get; set;}
+
     // Account id to where the money will come from or go
     public int AccountId {get; set;}
     // potential addition: have multiple accounts and a contribution percentage per account
